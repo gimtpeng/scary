@@ -41,6 +41,11 @@ html, body {
   height: 100%;
 }
 
+body.mouse-locked,
+body.mouse-locked * {
+  cursor: none !important;
+}
+
 /* Atmosphere Overlays */
 #vignette {
   position: fixed;

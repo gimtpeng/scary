@@ -25,8 +25,9 @@ class LucidCheckApp {
     this.sensitivity = 1.0;
     this.stamina = 100;
     this.keys = {};
-    this.isDragging = false;
-    this.lastMouse = { x: 0, y: 0 };
+    this.mouseLookActive = false;
+    this.mouseEdgeTurn = 0;
+    this.lastMouse = { x: null, y: null };
     this.stepTimer = 0;
     this.headBobTime = 0;
     this.cameraShake = 0;
@@ -324,6 +325,8 @@ class LucidCheckApp {
           this._setMonitorFocus(false);
         } else if (this.gunModalOpen) {
           this._setGunModal(false);
+        } else if (this.mouseLookActive && !document.pointerLockElement) {
+          this._setMouseLook(false);
         } else {
           this._toggleSettings(!this.settingsOpen);
         }
@@ -356,26 +359,36 @@ class LucidCheckApp {
       this.keys[e.code] = false;
     });
 
-    // Pointer lock + drag look fallback on 3D canvas
+    // Click anywhere on 3D canvas to lock mouse look (native Pointer Lock + seamless Streamlit iframe fallback)
     const canvas = this.renderer.domElement;
     canvas.addEventListener("mousedown", (e) => {
       if (this.state.phase !== "playing" && this.state.phase !== "chase") return;
       if (this.monitorFocused || this.settingsOpen || this.gunModalOpen || this.lockedInput) return;
 
-      this.isDragging = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
+      this._setMouseLook(true);
 
       if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
         try {
-          canvas.requestPointerLock();
+          const p = canvas.requestPointerLock();
+          if (p && typeof p.catch === "function") p.catch(() => {});
         } catch (_) {
-          // Fallback to drag-look if pointer lock is blocked
+          // Seamless mouseLookActive fallback handles Streamlit iframe automatically
         }
       }
     });
 
-    window.addEventListener("mouseup", () => {
-      this.isDragging = false;
+    document.addEventListener("pointerlockchange", () => {
+      if (document.pointerLockElement === canvas) {
+        this._setMouseLook(true);
+      } else if (this.state.phase === "playing" || this.state.phase === "chase") {
+        // Keep mouseLookActive off when user explicitly presses ESC out of native pointer lock
+        this._setMouseLook(false);
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      this._setMouseLook(false);
     });
 
     window.addEventListener("mousemove", (e) => {
@@ -387,26 +400,48 @@ class LucidCheckApp {
       if (document.pointerLockElement === canvas) {
         dx = e.movementX;
         dy = e.movementY;
-      } else if (this.isDragging) {
-        dx = e.clientX - this.lastMouse.x;
-        dy = e.clientY - this.lastMouse.y;
+        this.mouseEdgeTurn = 0;
+      } else if (this.mouseLookActive) {
+        if (this.lastMouse.x !== null) {
+          dx = e.clientX - this.lastMouse.x;
+          dy = e.clientY - this.lastMouse.y;
+        }
         this.lastMouse = { x: e.clientX, y: e.clientY };
+
+        // Smooth edge-turning when cursor reaches left/right edge inside Streamlit iframe
+        const edgeMargin = Math.max(48, window.innerWidth * 0.08);
+        if (e.clientX < edgeMargin) {
+          this.mouseEdgeTurn = (1 - e.clientX / edgeMargin) * 2.1;
+        } else if (e.clientX > window.innerWidth - edgeMargin) {
+          this.mouseEdgeTurn = -((e.clientX - (window.innerWidth - edgeMargin)) / edgeMargin) * 2.1;
+        } else {
+          this.mouseEdgeTurn = 0;
+        }
       } else {
         return;
       }
 
-      const scale = 0.0022 * this.sensitivity;
+      const scale = 0.0024 * this.sensitivity;
       this.yaw -= dx * scale;
       this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch - dy * scale));
 
       if (this.seated) {
-        // Clamp seated head turn so player can look behind over shoulder (±165 deg)
         this.yaw = Math.max(-2.88, Math.min(2.88, this.yaw));
       }
     });
   }
 
+  _setMouseLook(active) {
+    this.mouseLookActive = active;
+    if (!active) {
+      this.mouseEdgeTurn = 0;
+      this.lastMouse = { x: null, y: null };
+    }
+    document.body.classList.toggle("mouse-locked", active);
+  }
+
   _exitPointerLock() {
+    this._setMouseLook(false);
     if (document.pointerLockElement && document.exitPointerLock) {
       document.exitPointerLock();
     }
@@ -1455,6 +1490,13 @@ class LucidCheckApp {
     });
 
     if (this.state.phase === "playing" || inChase) {
+      // Apply smooth edge-turn rotation in Streamlit iframe fallback mode
+      if (this.mouseLookActive && !document.pointerLockElement && this.mouseEdgeTurn !== 0) {
+        this.yaw += this.mouseEdgeTurn * this.sensitivity * dt;
+        if (this.seated) {
+          this.yaw = Math.max(-2.88, Math.min(2.88, this.yaw));
+        }
+      }
       this._updateMovement(dt);
       this._updateRaycast();
       this._updateLoopProgression(dt);
