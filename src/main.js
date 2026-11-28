@@ -19,7 +19,7 @@ class LucidCheckApp {
     this.gunModalOpen = false;
     this.lockedInput = false;
 
-    this.playerPos = new THREE.Vector3(0, 1.32, -1.52);
+    this.playerPos = new THREE.Vector3(0, 1.32, -2.12);
     this.yaw = 0;
     this.pitch = -0.05;
     this.sensitivity = 1.0;
@@ -667,7 +667,7 @@ class LucidCheckApp {
 
     // Seat player back at desk
     this.seated = true;
-    this.playerPos.set(0, 1.32, -1.52);
+    this.playerPos.set(0, 1.32, -2.12);
     this.yaw = 0;
     this.pitch = -0.05;
     this.stamina = 100;
@@ -763,14 +763,14 @@ class LucidCheckApp {
   _toggleSeated() {
     if (this.seated) {
       this.seated = false;
-      this.playerPos.set(0.0, 1.62, -0.75);
+      this.playerPos.set(0.0, 1.62, -1.25);
       this.audio.playFootstep(false);
     } else {
       // Allow sitting if near desk/chair
-      const distToChair = Math.hypot(this.playerPos.x - 0, this.playerPos.z - -1.48);
+      const distToChair = Math.hypot(this.playerPos.x - 0, this.playerPos.z - -2.08);
       if (distToChair < 2.2) {
         this.seated = true;
-        this.playerPos.set(0, 1.32, -1.52);
+        this.playerPos.set(0, 1.32, -2.12);
         this.yaw = 0;
         this.pitch = -0.05;
       }
@@ -997,16 +997,16 @@ class LucidCheckApp {
     // Spawn chaser behind the player so they MUST sprint up the flickering hallway back to their desk!
     const spawnPos =
       sourceEvent === "ramen"
-        ? new THREE.Vector3(0, 0, 12.4)
-        : new THREE.Vector3(-2.6, 0, 10.6);
+        ? new THREE.Vector3(0, 0, 13.0)
+        : new THREE.Vector3(-2.6, 0, 11.2);
     this.entities.startChase(spawnPos, this.state.getChaseSpeed());
     this._updateChasePrompt();
     this._refreshHUDText();
   }
 
   _canShootInChase() {
-    // Player must sprint back into their bedroom (z <= 2.3) to grab the revolver on the desk!
-    return this.playerPos.z <= 2.3;
+    // Player must sprint back into their bedroom (z <= 2.9) to grab the revolver on the desk!
+    return this.playerPos.z <= 2.9;
   }
 
   _updateChasePrompt() {
@@ -1044,7 +1044,7 @@ class LucidCheckApp {
     if (id === "monitor") {
       if (!this.seated) {
         this.seated = true;
-        this.playerPos.set(0, 1.32, -1.52);
+        this.playerPos.set(0, 1.32, -2.12);
         this.yaw = 0;
         this.pitch = -0.05;
         this._refreshHUDText();
@@ -1178,6 +1178,33 @@ class LucidCheckApp {
           this._showSubtitle(this.i18n.t("inspect_wardrobe_normal"));
         }
       }
+    } else if (id === "tv") {
+      if (this.state.anomalies.tv === "static_face") {
+        this._showSubtitle(this.i18n.t("inspect_tv_dream"), 4.0);
+        this.audio.playGlitch();
+        if (Math.random() < 0.28) this._triggerJumpscare(0.48);
+      } else {
+        this._showSubtitle(this.i18n.t("inspect_tv_normal"));
+      }
+    } else if (id === "doll") {
+      if (this.state.anomalies.doll === "staring") {
+        this._showSubtitle(this.i18n.t("inspect_doll_dream"), 4.0);
+        this.audio.playGlitch();
+        this.cameraShake = 0.25;
+      } else {
+        this._showSubtitle(this.i18n.t("inspect_doll_normal"));
+      }
+    } else if (id === "poster") {
+      this._showSubtitle(
+        this.i18n.t(this.state.anomalies.poster === "cursed" ? "inspect_poster_dream" : "inspect_poster_normal")
+      );
+    } else if (id === "fan") {
+      this._showSubtitle(
+        this.i18n.t(this.state.anomalies.fan === "frenzy" ? "inspect_fan_dream" : "inspect_fan_normal")
+      );
+    } else if (id === "footprints") {
+      this._showSubtitle(this.i18n.t("inspect_footprints_dream"), 4.0);
+      this.audio.playGlitch();
     }
   }
 
@@ -1372,6 +1399,7 @@ class LucidCheckApp {
       if (id === "delivery" && this.state.currentEvent !== "delivery") continue;
       if (id === "ramen" && this.state.currentEvent !== "ramen") continue;
       if (id === "chair" && this.seated) continue;
+      if (id === "footprints" && this.state.anomalies.footprints !== "blood") continue;
       valid = obj;
       break;
     }
@@ -1483,12 +1511,12 @@ class LucidCheckApp {
     );
 
     // Audible fluorescent buzz when near/inside the hallway
-    const nearHallway = this.playerPos.z > 1.5;
+    const nearHallway = this.playerPos.z > 2.0;
     this.world.update(dt, inChase, (vol) => {
       if (nearHallway && (this.state.phase === "playing" || inChase)) {
         this.audio.playFluorescentBuzz(vol);
       }
-    });
+    }, this.playerPos);
 
     if (this.state.phase === "playing" || inChase) {
       // Keyboard arrow-key camera rotation (great fallback inside Streamlit iframe)

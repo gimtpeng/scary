@@ -85,31 +85,40 @@ export class GameState {
       shelf: "normal",
       painting: "normal",
       pc: "normal",
-      wardrobe: "normal"
+      wardrobe: "normal",
+      tv: "normal",
+      doll: "normal",
+      poster: "normal",
+      fan: "normal",
+      footprints: "normal"
     };
     if (!isDream) return base;
 
     const obviousPool = [
       { key: "clock", values: ["backwards", "frozen"] },
       { key: "window", values: ["red_moon", "void", "figure"] },
-      { key: "mirror", values: ["ghost"] }
+      { key: "mirror", values: ["ghost"] },
+      { key: "tv", values: ["static_face"] },
+      { key: "footprints", values: ["blood"] }
     ];
     const hiddenPool = [
       { key: "wardrobe", values: ["entity"] },
       { key: "painting", values: ["eyes"] },
       { key: "shelf", values: ["upside_down"] },
-      { key: "pc", values: ["corrupted"] }
+      { key: "pc", values: ["corrupted"] },
+      { key: "doll", values: ["staring"] },
+      { key: "poster", values: ["cursed"] },
+      { key: "fan", values: ["frenzy"] }
     ];
 
     let count;
     let pool;
     if (this.difficulty === "baby" || this.difficulty === "easy") {
-      // Easy / Baby: 4-5 clear anomalies spread everywhere
-      count = 4 + (Math.random() < 0.5 ? 1 : 0);
+      // Easy / Baby: 5-6 clear anomalies spread everywhere
+      count = 5 + (Math.random() < 0.5 ? 1 : 0);
       pool = [...obviousPool, ...hiddenPool].sort(() => Math.random() - 0.5);
     } else if (this.difficulty === "hard") {
       // Nightmare: Only 1-2 anomalies, heavily biased toward hidden/harder-to-check places
-      // (wardrobe, hallway painting, bookshelf, PC apps) so player must search carefully!
       count = day >= 3 ? (Math.random() < 0.65 ? 1 : 2) : (Math.random() < 0.4 ? 1 : 2);
       const shuffledHidden = hiddenPool.sort(() => Math.random() - 0.5);
       const shuffledObvious = obviousPool.sort(() => Math.random() - 0.5);
@@ -117,8 +126,8 @@ export class GameState {
         ? [...shuffledHidden, ...shuffledObvious]
         : [...shuffledObvious, ...shuffledHidden];
     } else {
-      // Normal: 2-3 anomalies
-      count = day <= 2 ? 3 : 2 + (Math.random() < 0.4 ? 1 : 0);
+      // Normal: 3-4 anomalies
+      count = day <= 2 ? 4 : 3 + (Math.random() < 0.4 ? 1 : 0);
       pool = [...obviousPool, ...hiddenPool].sort(() => Math.random() - 0.5);
     }
 
