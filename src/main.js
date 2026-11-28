@@ -475,6 +475,7 @@ class LucidCheckApp {
 
   _playIntroCinematic() {
     this.cinematicActive = true;
+    this.cinematicMode = "intro";
     this.cinematicElapsed = 0;
     this.cinematicCue = 0;
     this.state.phase = "cinematic";
@@ -484,16 +485,170 @@ class LucidCheckApp {
     this.dom.cinematicSub.textContent = this.i18n.t("intro_line_1");
   }
 
+  _playEndingCinematic() {
+    this.cinematicActive = true;
+    this.cinematicMode = "ending";
+    this.cinematicElapsed = 0;
+    this.cinematicCue = 0;
+    this.state.phase = "cinematic";
+    this.audio.setAmbientMode("morning");
+    this.dom.introCinematic.classList.remove("hidden");
+    this.dom.hud.classList.add("hidden");
+    this.dom.cinematicSub.textContent = this.i18n.t("outro_line_1");
+  }
+
   _finishIntroCinematic() {
     if (!this.cinematicActive) return;
+    const mode = this.cinematicMode;
     this.cinematicActive = false;
     this.dom.introCinematic.classList.add("hidden");
     this.dom.eyelidTop.classList.remove("closed");
     this.dom.eyelidBottom.classList.remove("closed");
-    this._beginLoopTransition(
-      this.i18n.t("trans_day", { day: this.state.day }),
-      this.i18n.t("trans_start_sub")
-    );
+
+    if (mode === "ending") {
+      this._showEnding("clear");
+    } else {
+      this._beginLoopTransition(
+        this.i18n.t("trans_day", { day: this.state.day }),
+        this.i18n.t("trans_start_sub")
+      );
+    }
+  }
+
+  _updateEndingCinematic(dt) {
+    this.cinematicElapsed += dt;
+    const t = this.cinematicElapsed;
+
+    if (t >= 2.7 && this.cinematicCue < 1) {
+      this.cinematicCue = 1;
+      this.dom.cinematicSub.textContent = this.i18n.t("outro_line_2");
+    }
+    if (t >= 5.5 && this.cinematicCue < 2) {
+      this.cinematicCue = 2;
+      this.dom.cinematicSub.textContent = this.i18n.t("outro_line_3");
+    }
+    if (t >= 8.2 && this.cinematicCue < 3) {
+      this.cinematicCue = 3;
+      this.dom.cinematicSub.textContent = this.i18n.t("outro_line_4");
+    }
+    if (t >= 10.6) {
+      this._finishIntroCinematic();
+      return;
+    }
+
+    const c = this.dom.cinematicCanvas;
+    const ctx = c.getContext("2d");
+    const w = c.width;
+    const h = c.height;
+    const p = Math.min(1, t / 9.0); // 0 -> 1 sunrise progress
+
+    // Helper linear color interpolation
+    const lerp = (a, b, k) => Math.round(a + (b - a) * k);
+    const skyTop = `rgb(${lerp(12, 92, p)}, ${lerp(18, 168, p)}, ${lerp(42, 232, p)})`;
+    const skyMid = `rgb(${lerp(34, 245, p)}, ${lerp(28, 178, p)}, ${lerp(64, 118, p)})`;
+    const skyBot = `rgb(${lerp(48, 255, p)}, ${lerp(32, 234, p)}, ${lerp(56, 178, p)})`;
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, skyTop);
+    skyGrad.addColorStop(0.55, skyMid);
+    skyGrad.addColorStop(1, skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Rising Golden Sun behind the city skyline
+    const sunX = w * 0.52;
+    const sunY = h * (0.78 - p * 0.44);
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 260 + p * 120);
+    sunGlow.addColorStop(0, "rgba(255, 252, 224, 0.98)");
+    sunGlow.addColorStop(0.25, "rgba(255, 212, 130, 0.65)");
+    sunGlow.addColorStop(0.65, "rgba(255, 168, 92, 0.18)");
+    sunGlow.addColorStop(1, "rgba(255, 168, 92, 0)");
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 360, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff9dc";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gliding morning birds silhouettes
+    ctx.strokeStyle = `rgba(38, 32, 42, ${0.25 + p * 0.45})`;
+    ctx.lineWidth = 2;
+    for (let b = 0; b < 5; b++) {
+      const bx = ((t * (28 + b * 7) + b * 170) % (w + 120)) - 60;
+      const by = 110 + b * 24 + Math.sin(t * 4 + b) * 6;
+      const wing = Math.sin(t * 7 + b * 1.5) * 6;
+      ctx.beginPath();
+      ctx.moveTo(bx - 10, by + wing);
+      ctx.quadraticCurveTo(bx - 4, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 4, by - 4, bx + 10, by + wing);
+      ctx.stroke();
+    }
+
+    // Apartment city skyline silhouette bathed in sunrise backlight
+    const bldgColor = `rgb(${lerp(18, 48, p)}, ${lerp(20, 42, p)}, ${lerp(32, 52, p)})`;
+    ctx.fillStyle = bldgColor;
+    const towers = [
+      [0, 310, 145, 230],
+      [135, 265, 165, 275],
+      [310, 320, 135, 220],
+      [560, 285, 155, 255],
+      [705, 240, 140, 300],
+      [835, 295, 130, 245]
+    ];
+    towers.forEach(([x, y, bw, bh]) => {
+      ctx.fillRect(x, y, bw, bh);
+      // Warm sunlit rooftop rim
+      ctx.fillStyle = `rgba(255, 220, 145, ${0.15 + p * 0.45})`;
+      ctx.fillRect(x, y, bw, 4);
+      ctx.fillStyle = bldgColor;
+    });
+
+    // Diagonal warm volumetric sunbeams pouring through bedroom window
+    ctx.save();
+    ctx.globalAlpha = 0.08 + p * 0.22;
+    ctx.fillStyle = "#ffe6a3";
+    for (let r = 0; r < 4; r++) {
+      ctx.beginPath();
+      ctx.moveTo(220 + r * 140, 0);
+      ctx.lineTo(310 + r * 140, 0);
+      ctx.lineTo(140 + r * 170, h);
+      ctx.lineTo(20 + r * 170, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Floating golden morning dust motes
+    ctx.fillStyle = `rgba(255, 245, 210, ${0.3 + p * 0.45})`;
+    for (let d = 0; d < 28; d++) {
+      const dx = ((d * 83 + t * 14) % w);
+      const dy = ((d * 47 - t * 9 + h * 4) % h);
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.5 + (d % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bedroom Window Frame & Swaying Curtains foreground silhouette
+    ctx.fillStyle = "#161418";
+    ctx.fillRect(0, 0, 56, h);
+    ctx.fillRect(w - 56, 0, 56, h);
+    ctx.fillRect(0, h - 72, w, 72);
+    // Center mullion bar
+    ctx.fillRect(w / 2 - 7, 0, 14, h - 72);
+    ctx.fillRect(56, h * 0.56, w - 112, 10);
+
+    // Gentle fade to warm white at the very end
+    if (t > 9.4) {
+      const fade = Math.min(1, (t - 9.4) / 1.1);
+      ctx.fillStyle = `rgba(255, 244, 218, ${fade})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Keep morning bird chirps running during ending cinematic
+    this.audio.update(dt, 0);
   }
 
   _updateIntroCinematic(dt) {
@@ -1281,22 +1436,11 @@ class LucidCheckApp {
   }
 
   _triggerMorningEnding() {
-    this.state.phase = "ending";
     this.world.setMorningMode();
     this.scene.background = new THREE.Color(0xffe7c2);
     this.scene.fog = new THREE.FogExp2(0xffe7c2, 0.025);
     this.dom.vignette.classList.add("morning");
-    this.audio.setAmbientMode("morning");
-
-    // Turn player gently toward the sunlit window
-    this.seated = true;
-    this.playerPos.set(0, 1.32, -1.52);
-    this.yaw = Math.PI * 0.42;
-    this.pitch = 0.08;
-
-    setTimeout(() => {
-      this._showEnding("clear");
-    }, 3200);
+    this._playEndingCinematic();
   }
 
   _showEnding(type) {
@@ -1469,7 +1613,11 @@ class LucidCheckApp {
     const dt = Math.min(0.05, this.clock.getDelta());
 
     if (this.cinematicActive) {
-      this._updateIntroCinematic(dt);
+      if (this.cinematicMode === "ending") {
+        this._updateEndingCinematic(dt);
+      } else {
+        this._updateIntroCinematic(dt);
+      }
       return;
     }
 

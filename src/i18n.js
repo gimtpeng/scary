@@ -32,6 +32,10 @@ export const TRANSLATIONS = {
     intro_line_1: "Can't sleep again... It's already past 2 AM. Can't get through tonight without the sleeping pills.",
     intro_line_2: "The doctor warned taking too many blurs dreams and reality... Screw it, I just need to knock out.",
     intro_line_3: "My eyelids feel... so heavy... Just gonna rest my eyes for a second...",
+    outro_line_1: "Hah... Finally... the night is over.",
+    outro_line_2: "Five endless nights of nightmares... I'm really awake now.",
+    outro_line_3: "Warm morning sunlight rises over the city. I'm throwing those sleeping pills away for good...",
+    outro_line_4: "You saw through every illusion—and survived until dawn.",
 
     day_label: "DAY {day} / 5",
     posture_seated: "SEATED AT DESK",
@@ -223,6 +227,10 @@ export const TRANSLATIONS = {
     intro_line_1: "아 씨발 또 잠이 안 오네... 벌써 새벽 2시야. 오늘도 수면제 없인 못 자겠다.",
     intro_line_2: "의사가 많이 먹으면 꿈이랑 현실 구분이 안 갈 수도 있다고 했는데... 에라 모르겠다.",
     intro_line_3: "눈꺼풀이... 너무 무겁다... 잠깐만 눈 좀 붙이자...",
+    outro_line_1: "하아... 드디어... 긴 밤이 끝났다.",
+    outro_line_2: "5일 동안의 그 끔찍한 악몽들... 이제 진짜 현실로 돌아온 거야.",
+    outro_line_3: "창밖으로 따스한 아침 해가 떠오른다. 다신 수면제 따위 먹지 말아야지...",
+    outro_line_4: "모든 꿈을 간파하고, 마침내 아침을 맞이했습니다.",
 
     day_label: "DAY {day} / 5",
     posture_seated: "책상에 앉음",
