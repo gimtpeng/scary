@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUCID CHECK — 3D Psychological Horror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Noto+Sans+KR:wght@300;400;700;900&family=Share+Tech+Mono&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Visual Post-Processing Overlays -->
+  <div id="vignette"></div>
+  <div id="film-grain"></div>
+  <div id="blood-flash"></div>
+  <div id="white-flash"></div>
+  <div id="eyelid-top" class="eyelid"></div>
+  <div id="eyelid-bottom" class="eyelid"></div>
+
+  <!-- Jumpscare Overlay -->
+  <div id="jumpscare-overlay" class="hidden">
+    <canvas id="jumpscare-canvas" width="640" height="480"></canvas>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen" class="screen active">
+    <div class="title-bg-noise"></div>
+    <div class="title-content">
+      <div class="title-eyebrow" data-i18n="title_eyebrow">A 5-NIGHT REALITY CHECK HORROR</div>
+      <h1 class="game-title glitch-text" data-text="LUCID CHECK">LUCID CHECK</h1>
+      <p class="title-subtitle" data-i18n="title_subtitle">Is this room real—or are you still asleep?</p>
+
+      <div class="lang-selector-box">
+        <div class="lang-label" data-i18n="select_language">LANGUAGE / 언어 선택</div>
+        <div class="lang-buttons">
+          <button class="lang-btn active" data-lang="en">
+            <span class="lang-name">English</span>
+            <span class="badge-recommended" data-i18n="recommended_badge">Recommended</span>
+          </button>
+          <button class="lang-btn" data-lang="ko">
+            <span class="lang-name">한국어</span>
+          </button>
+        </div>
+        <div class="lang-note" data-i18n="lang_note">English is recommended for optimal horror typography and atmosphere.</div>
+      </div>
+
+      <div class="difficulty-selector-box">
+        <div class="lang-label" data-i18n="select_difficulty">DIFFICULTY / 난이도 선택</div>
+        <div class="diff-buttons">
+          <button class="diff-btn" data-diff="easy" data-i18n="diff_easy">EASY</button>
+          <button class="diff-btn active" data-diff="normal" data-i18n="diff_normal">NORMAL</button>
+          <button class="diff-btn hard" data-diff="hard" data-i18n="diff_hard">NIGHTMARE</button>
+        </div>
+        <div id="diff-desc" class="lang-note" data-i18n="diff_desc_normal">Balanced anomalies, chase speed, and clue hunting.</div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="primary-btn" data-i18n="btn_start">START NIGHT 1</button>
+        <button id="btn-how-to-play" class="secondary-btn" data-i18n="btn_howto">HOW TO SURVIVE</button>
+      </div>
+
+      <div id="howto-panel" class="howto-panel hidden">
+        <h3 data-i18n="howto_title">SURVIVAL RULES</h3>
+        <ul>
+          <li data-i18n="howto_1">Survive 5 nights (Day 1 – Day 5). Each night may trap you in random dream loops before reality arrives.</li>
+          <li data-i18n="howto_2">Play the maze game on your monitor, handle sudden household events, and inspect the room (clocks, window, mirror, objects) for anomalies.</li>
+          <li data-i18n="howto_3">When the revolver appears—or during a corridor chase—decide: SHOOT YOURSELF to wake from a dream, or LEAVE IT if you are in reality.</li>
+          <li data-i18n="howto_4">Controls: Mouse to look, WASD to move, Shift to sprint, E to interact, Space to stand/sit, F to pull the trigger during a chase.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Intro Sleeping Pills Cinematic -->
+  <div id="intro-cinematic" class="screen hidden">
+    <div class="letterbox-bar top"></div>
+    <canvas id="cinematic-canvas" width="960" height="540"></canvas>
+    <div id="cinematic-sub" class="cinematic-sub"></div>
+    <button id="btn-skip-cinematic" class="skip-cinematic-btn" data-i18n="btn_skip_intro">[SPACE] SKIP</button>
+    <div class="letterbox-bar bottom"></div>
+  </div>
+
+  <!-- Day / Transition Screen -->
+  <div id="transition-screen" class="screen hidden">
+    <div class="transition-box">
+      <div id="transition-day" class="transition-day">DAY 1</div>
+      <div id="transition-time" class="transition-time">02:14 AM</div>
+      <div id="transition-sub" class="transition-sub">Stay awake. Check your surroundings.</div>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div id="hud-day" class="hud-pill">DAY 1 / 5</div>
+      <div id="hud-clock" class="hud-pill">02:14:00 AM</div>
+      <div id="hud-diff" class="hud-pill subtle">NORMAL</div>
+      <div id="hud-posture" class="hud-pill subtle">SEATED</div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-settings" class="hud-icon-btn" title="Settings">⚙</button>
+    </div>
+
+    <!-- Objective / Event Banner -->
+    <div id="objective-banner" class="objective-banner">
+      <span class="obj-dot"></span>
+      <span id="objective-text">Play the maze on your computer.</span>
+    </div>
+
+    <!-- Center Crosshair -->
+    <div id="crosshair">
+      <div class="crosshair-dot"></div>
+      <div id="interact-prompt" class="interact-prompt hidden"></div>
+    </div>
+
+    <!-- Inspection Subtitle Box -->
+    <div id="subtitle-box" class="subtitle-box hidden">
+      <p id="subtitle-text"></p>
+    </div>
+
+    <!-- Chase Warning & Panic Trigger -->
+    <div id="chase-hud" class="chase-hud hidden">
+      <div class="chase-warning" data-i18n="chase_warning">SOMETHING IS CHASING YOU! RUN! [SHIFT]</div>
+      <button id="btn-chase-shoot" class="chase-shoot-btn">
+        <span data-i18n="chase_shoot_prompt">[F] SHOOT YOURSELF TO WAKE UP</span>
+      </button>
+    </div>
+
+    <!-- Stamina Bar -->
+    <div id="stamina-container" class="stamina-container hidden">
+      <div class="stamina-label" data-i18n="stamina">STAMINA</div>
+      <div class="stamina-track">
+        <div id="stamina-fill" class="stamina-fill"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Bar -->
+    <div id="controls-bar" class="controls-bar">
+      <span id="controls-hint"></span>
+    </div>
+
+    <!-- Gun Decision Modal (when revolver is inspected/activated) -->
+    <div id="gun-decision-modal" class="modal-overlay hidden">
+      <div class="gun-modal-box">
+        <div class="gun-modal-header" data-i18n="gun_modal_title">LUCID CHECK</div>
+        <p class="gun-modal-desc" data-i18n="gun_modal_desc">A cold revolver rests on the desk. Is this a dream, or is this reality?</p>
+        <div class="gun-modal-actions">
+          <button id="btn-shoot-self" class="danger-btn" data-i18n="btn_shoot_self">PICK UP &amp; SHOOT MYSELF (IT'S A DREAM)</button>
+          <button id="btn-leave-gun" class="calm-btn" data-i18n="btn_leave_gun">LEAVE THE GUN (THIS IS REALITY)</button>
+          <button id="btn-cancel-gun" class="ghost-btn" data-i18n="btn_keep_checking">STEP BACK &amp; KEEP CHECKING</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focused Monitor Windows Desktop Overlay -->
+  <div id="monitor-overlay" class="hidden">
+    <div class="crt-frame">
+      <div class="crt-header">
+        <span class="crt-title">LUCID_OS // DESKTOP</span>
+        <div class="crt-header-right">
+          <span id="minigame-stage-label">STAGE 1</span>
+          <button id="btn-exit-monitor" class="crt-close-btn" data-i18n="btn_look_away">[ESC / TAB] LOOK AWAY</button>
+        </div>
+      </div>
+      <div class="crt-screen-wrap">
+        <div id="win-desktop" class="win-desktop">
+          <!-- Desktop Icons -->
+          <div class="desktop-icons">
+            <button class="desktop-icon" data-app="maze">
+              <span class="icon-glyph">🎮</span>
+              <span data-i18n="pc_icon_maze">MAZE.EXE</span>
+            </button>
+            <button class="desktop-icon" data-app="notes">
+              <span class="icon-glyph">📄</span>
+              <span data-i18n="pc_icon_notes">NOTES.TXT</span>
+            </button>
+            <button class="desktop-icon" data-app="cam">
+              <span class="icon-glyph">📷</span>
+              <span data-i18n="pc_icon_cam">CCTV.EXE</span>
+            </button>
+            <button class="desktop-icon" data-app="chat">
+              <span class="icon-glyph">💬</span>
+              <span data-i18n="pc_icon_chat">CHAT.EXE</span>
+            </button>
+          </div>
+
+          <!-- App Window: Maze Game -->
+          <div id="win-maze" class="win-window active">
+            <div class="win-titlebar">
+              <span>MAZE_ESCAPE.EXE</span>
+              <button class="win-min-btn" data-close-app="maze">_</button>
+            </div>
+            <div class="win-body maze-body">
+              <canvas id="minigame-canvas" width="640" height="440"></canvas>
+            </div>
+          </div>
+
+          <!-- App Window: Notepad (Clue) -->
+          <div id="win-notes" class="win-window hidden">
+            <div class="win-titlebar">
+              <span data-i18n="pc_win_notes">NOTES.TXT - Notepad</span>
+              <button class="win-min-btn" data-close-app="notes">X</button>
+            </div>
+            <div class="win-body notes-body">
+              <pre id="pc-notes-content"></pre>
+            </div>
+          </div>
+
+          <!-- App Window: Hallway CCTV (Clue) -->
+          <div id="win-cam" class="win-window hidden">
+            <div class="win-titlebar">
+              <span data-i18n="pc_win_cam">HALLWAY_CAM.EXE - LIVE FEED</span>
+              <button class="win-min-btn" data-close-app="cam">X</button>
+            </div>
+            <div class="win-body cam-body">
+              <canvas id="pc-cam-canvas" width="460" height="280"></canvas>
+              <div id="pc-cam-status" class="cam-status">CAM-01 // HALLWAY</div>
+            </div>
+          </div>
+
+          <!-- App Window: Late-Night Messenger (Clue) -->
+          <div id="win-chat" class="win-window hidden">
+            <div class="win-titlebar">
+              <span data-i18n="pc_win_chat">NIGHT_CHAT.EXE</span>
+              <button class="win-min-btn" data-close-app="chat">X</button>
+            </div>
+            <div class="win-body chat-body">
+              <div id="pc-chat-log" class="chat-log"></div>
+            </div>
+          </div>
+
+          <!-- Taskbar -->
+          <div class="win-taskbar">
+            <button id="btn-win-start" class="win-start-btn" data-i18n="pc_start">Start</button>
+            <div class="win-task-tabs">
+              <button class="win-task-tab active" data-app="maze">MAZE.EXE</button>
+              <button class="win-task-tab" data-app="notes">NOTES.TXT</button>
+              <button class="win-task-tab" data-app="cam">CCTV.EXE</button>
+              <button class="win-task-tab" data-app="chat">CHAT.EXE</button>
+            </div>
+            <div id="win-tray-clock" class="win-tray-clock">02:14 AM</div>
+          </div>
+        </div>
+        <div id="popup-layer"></div>
+        <div class="crt-scanlines"></div>
+      </div>
+      <div class="crt-footer" id="minigame-hint" data-i18n="minigame_hint">Move the green dot to the EXIT without touching the walls. Use WASD / Arrows or Mouse.</div>
+    </div>
+  </div>
+
+  <!-- Pause / Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="settings-box">
+      <h2 data-i18n="settings_title">SETTINGS</h2>
+      <div class="setting-row">
+        <span data-i18n="select_language">LANGUAGE</span>
+        <div class="lang-buttons compact">
+          <button class="lang-btn" data-lang="en">
+            <span>English</span>
+            <span class="badge-recommended" data-i18n="recommended_badge">Recommended</span>
+          </button>
+          <button class="lang-btn" data-lang="ko"><span>한국어</span></button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="volume_label">MASTER VOLUME</span>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.7" />
+      </div>
+      <div class="setting-row">
+        <span data-i18n="sensitivity_label">MOUSE SENSITIVITY</span>
+        <input id="sensitivity-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="settings-actions">
+        <button id="btn-resume" class="primary-btn" data-i18n="btn_resume">RESUME</button>
+        <button id="btn-quit-title" class="secondary-btn" data-i18n="btn_quit_title">RETURN TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ending Screen -->
+  <div id="ending-screen" class="screen hidden">
+    <div class="ending-box">
+      <div id="ending-tag" class="ending-tag">ENDING</div>
+      <h1 id="ending-title" class="ending-title">TRAGIC MISJUDGMENT</h1>
+      <p id="ending-desc" class="ending-desc"></p>
+      <div id="ending-stats" class="ending-stats"></div>
+      <div class="ending-actions">
+        <button id="btn-retry" class="primary-btn" data-i18n="btn_retry">TRY AGAIN</button>
+        <button id="btn-ending-title" class="secondary-btn" data-i18n="btn_quit_title">RETURN TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
+
