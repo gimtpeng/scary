@@ -136,6 +136,147 @@ function createCuteGhostTexture() {
   return tex;
 }
 
+function createSculptedHorrorFaceTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  // Pale corpse skin with gaunt shadowed contours
+  const grad = ctx.createRadialGradient(256, 225, 28, 256, 256, 275);
+  grad.addColorStop(0, "#d8d3c6");
+  grad.addColorStop(0.45, "#9a9488");
+  grad.addColorStop(0.78, "#47423e");
+  grad.addColorStop(1, "#121010");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Grime, bruises, and fine skin texture
+  for (let i = 0; i < 600; i++) {
+    ctx.fillStyle = i % 5 === 0 ? "rgba(65, 12, 16, 0.22)" : "rgba(0, 0, 0, 0.14)";
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 6, 1 + Math.random() * 5);
+  }
+
+  // Dark veins around eyes and temples
+  ctx.strokeStyle = "rgba(42, 10, 16, 0.45)";
+  for (let v = 0; v < 24; v++) {
+    ctx.lineWidth = 1 + Math.random() * 1.4;
+    ctx.beginPath();
+    let vx = 70 + Math.random() * 372;
+    let vy = 70 + Math.random() * 300;
+    ctx.moveTo(vx, vy);
+    for (let s = 0; s < 4; s++) {
+      vx += (Math.random() - 0.5) * 36;
+      vy += (Math.random() - 0.5) * 36;
+      ctx.lineTo(vx, vy);
+    }
+    ctx.stroke();
+  }
+
+  // Hollow sunken cheekbones
+  for (const cx of [130, 382]) {
+    const ch = ctx.createRadialGradient(cx, 295, 10, cx, 295, 80);
+    ch.addColorStop(0, "rgba(8, 4, 6, 0.82)");
+    ch.addColorStop(1, "rgba(8, 4, 6, 0)");
+    ctx.fillStyle = ch;
+    ctx.fillRect(cx - 85, 210, 170, 170);
+  }
+
+  // Deep bruised hollow eye sockets & bloodshot staring eyes
+  for (const [ex, ey, tilt] of [[176, 202, -0.1], [336, 198, 0.09]]) {
+    const orb = ctx.createRadialGradient(ex, ey, 16, ex, ey, 68);
+    orb.addColorStop(0, "#050102");
+    orb.addColorStop(0.6, "rgba(24, 8, 12, 0.94)");
+    orb.addColorStop(1, "rgba(24, 8, 12, 0)");
+    ctx.fillStyle = orb;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 66, 56, tilt, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wide bloodshot sclera
+    ctx.fillStyle = "#e3d9c8";
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 30, 21, tilt, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(165, 12, 20, 0.8)";
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(ex + Math.cos(a) * 28, ey + Math.sin(a) * 19);
+      ctx.lineTo(ex + Math.cos(a) * 12, ey + Math.sin(a) * 9);
+      ctx.stroke();
+    }
+
+    // Tiny staring pupil
+    ctx.fillStyle = "#180d0b";
+    ctx.beginPath();
+    ctx.arc(ex, ey, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(ex - 2.5, ey - 2.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dark tear streaks
+    ctx.fillStyle = "rgba(10, 2, 4, 0.78)";
+    ctx.fillRect(ex - 6, ey + 20, 7, 88);
+    ctx.fillRect(ex + 5, ey + 22, 4, 52);
+  }
+
+  // Skeletal nose shadow
+  ctx.fillStyle = "#1a1113";
+  ctx.beginPath();
+  ctx.moveTo(256, 228);
+  ctx.lineTo(240, 276);
+  ctx.lineTo(256, 270);
+  ctx.lineTo(272, 276);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wide unhinged screaming mouth with torn bloodied corners
+  ctx.fillStyle = "#070102";
+  ctx.beginPath();
+  ctx.ellipse(256, 366, 94, 98, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#610810";
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  // Torn slit scars extending from mouth corners
+  ctx.strokeStyle = "rgba(95, 6, 14, 0.8)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(162, 354);
+  ctx.lineTo(116, 336);
+  ctx.moveTo(350, 354);
+  ctx.lineTo(396, 334);
+  ctx.stroke();
+
+  // Overlapping stained teeth
+  for (let i = -5; i <= 5; i++) {
+    const tx = 256 + i * 15;
+    const hTop = 26 + ((Math.abs(i) * 5) % 3) * 5;
+    const hBot = 24 + ((Math.abs(i) * 3) % 3) * 4;
+    ctx.fillStyle = i % 2 === 0 ? "#ccc2aa" : "#a89c84";
+    ctx.strokeStyle = "#2b1612";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(tx - 6, 276, 12, hTop);
+    ctx.strokeRect(tx - 6, 276, 12, hTop);
+    ctx.fillRect(tx - 6, 456 - hBot, 12, hBot);
+    ctx.strokeRect(tx - 6, 456 - hBot, 12, hBot);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class HorrorEntities {
   constructor(scene, camera) {
     this.scene = scene;
@@ -144,13 +285,15 @@ export class HorrorEntities {
 
     this.bodyTex = loadAlphaKeyedTexture("./assets/ghost_body.jpg", 10, 32);
     this.cuteTex = createCuteGhostTexture();
+    this.sculptedFaceTex = createSculptedHorrorFaceTexture();
 
     this.ghost = this._createPhotorealisticEntity(false);
     this.ghost.visible = false;
     this.scene.add(this.ghost);
     this.ghostTimer = 0;
 
-    this.chaser = this._createPhotorealisticEntity(true);
+    // Articulated 3D Human Chaser (swaps to cute ghost in Baby Mode)
+    this.chaser = this._create3DHumanChaser();
     this.chaser.visible = false;
     this.scene.add(this.chaser);
     this.chaseActive = false;
@@ -165,23 +308,206 @@ export class HorrorEntities {
 
   setBabyMode(enabled) {
     this.babyMode = enabled;
-    [this.ghost, this.chaser].forEach((entity) => {
-      const fp = entity.userData.figurePlane;
-      const shroud = entity.userData.shroud;
-      const aura = entity.userData.aura;
-      if (fp) {
-        fp.material.map = enabled ? this.cuteTex : this.bodyTex;
-        fp.material.emissiveMap = enabled ? this.cuteTex : this.bodyTex;
-        fp.material.emissive.setHex(enabled ? 0xffeef6 : 0xd8e2f0);
-        fp.material.emissiveIntensity = enabled ? 0.75 : 0.45;
-        fp.material.needsUpdate = true;
-        fp.scale.set(enabled ? 1.25 : 1, enabled ? 1.25 : 1, 1);
-      }
-      if (shroud) shroud.visible = !enabled;
-      if (aura) {
-        aura.color.setHex(enabled ? 0xffb8d9 : 0xd91828);
-      }
+    // Update bedroom ghost sighting
+    const fp = this.ghost.userData.figurePlane;
+    const shroud = this.ghost.userData.shroud;
+    const aura = this.ghost.userData.aura;
+    if (fp) {
+      fp.material.map = enabled ? this.cuteTex : this.bodyTex;
+      fp.material.emissiveMap = enabled ? this.cuteTex : this.bodyTex;
+      fp.material.emissive.setHex(enabled ? 0xffeef6 : 0xd8e2f0);
+      fp.material.emissiveIntensity = enabled ? 0.75 : 0.45;
+      fp.material.needsUpdate = true;
+      fp.scale.set(enabled ? 1.25 : 1, enabled ? 1.25 : 1, 1);
+    }
+    if (shroud) shroud.visible = !enabled;
+    if (aura) aura.color.setHex(enabled ? 0xffb8d9 : 0xb8c4d4);
+
+    // Toggle 3D human body vs cute ghost sprite on the chaser
+    if (this.chaser.userData.humanRig) {
+      this.chaser.userData.humanRig.visible = !enabled;
+    }
+    if (this.chaser.userData.cutePlane) {
+      this.chaser.userData.cutePlane.visible = enabled;
+    }
+    if (this.chaser.userData.aura) {
+      this.chaser.userData.aura.color.setHex(enabled ? 0xffb8d9 : 0xd91828);
+    }
+  }
+
+  _create3DHumanChaser() {
+    const root = new THREE.Group();
+    const humanRig = new THREE.Group();
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xbcb6a8, roughness: 0.78 });
+    const clothMat = new THREE.MeshStandardMaterial({ color: 0x121216, roughness: 0.94 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.95 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.98 });
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: this.sculptedFaceTex,
+      roughness: 0.68,
+      emissive: new THREE.Color(0x280a0c),
+      emissiveIntensity: 0.55
     });
+
+    // --- LEGS (Articulated for running stride) ---
+    const makeLeg = (side) => {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.14, 0.96, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.068, 0.48, 10), pantsMat);
+      thigh.position.y = -0.24;
+      hip.add(thigh);
+
+      const knee = new THREE.Group();
+      knee.position.y = -0.48;
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.048, 0.46, 10), pantsMat);
+      shin.position.y = -0.23;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.24), skinMat);
+      foot.position.set(0, -0.46, 0.07);
+      knee.add(shin, foot);
+
+      hip.add(knee);
+      hip.userData.knee = knee;
+      return hip;
+    };
+
+    const legL = makeLeg(-1);
+    const legR = makeLeg(1);
+    humanRig.add(legL, legR);
+
+    // --- TORSO & HUNCHED SHOULDERS ---
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 0.98, 0);
+    torsoGroup.rotation.x = 0.18; // Creepy predatory forward hunch
+
+    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.2), pantsMat);
+    pelvis.position.y = 0.06;
+    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.34, 10), clothMat);
+    waist.position.y = 0.28;
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.22), clothMat);
+    chest.position.y = 0.56;
+    torsoGroup.add(pelvis, waist, chest);
+
+    // Tattered coat/shirt hem strips
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const rag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.02), clothMat);
+      rag.position.set(Math.cos(ang) * 0.17, 0.0, Math.sin(ang) * 0.11);
+      rag.rotation.y = -ang;
+      torsoGroup.add(rag);
+    }
+
+    // --- ARTICULATED ARMS + 5-FINGERED HANDS ---
+    const makeArm = (side) => {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.25, 0.68, 0.02);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.044, 0.38, 8), clothMat);
+      upper.position.y = -0.19;
+      shoulder.add(upper);
+
+      const elbow = new THREE.Group();
+      elbow.position.y = -0.38;
+      elbow.rotation.x = -0.85; // Bent forward reaching for the player
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.032, 0.36, 8), skinMat);
+      forearm.position.y = -0.18;
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.03), skinMat);
+      palm.position.y = -0.39;
+      elbow.add(forearm, palm);
+
+      for (let f = -2; f <= 2; f++) {
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.11, 5), skinMat);
+        finger.position.set(f * 0.015, -0.48, 0.015);
+        finger.rotation.x = 0.25;
+        elbow.add(finger);
+      }
+
+      shoulder.add(elbow);
+      shoulder.userData.elbow = elbow;
+      return shoulder;
+    };
+
+    const armL = makeArm(-1);
+    const armR = makeArm(1);
+    torsoGroup.add(armL, armR);
+
+    // --- NECK & SCULPTED 3D HORROR HEAD ---
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.16, 8), skinMat);
+    neck.position.set(0, 0.79, 0.04);
+    neck.rotation.x = 0.2;
+    torsoGroup.add(neck);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.96, 0.08);
+    headGroup.rotation.z = 0.3; // Unnaturally snapped head tilt
+
+    // 3D Cranium + elongated jaw contour
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 20), skinMat);
+    cranium.scale.set(0.88, 1.18, 0.96);
+    headGroup.add(cranium);
+
+    // Curved 3D face mask with our custom-painted horror texture
+    const faceMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.158, 22, 22, -Math.PI * 0.44, Math.PI * 0.88, 0.18, Math.PI * 0.76),
+      faceMat
+    );
+    faceMesh.rotation.y = -Math.PI / 2;
+    faceMesh.scale.set(0.96, 1.18, 0.88);
+    faceMesh.position.z = 0.012;
+    headGroup.add(faceMesh);
+
+    // 3D Tangled Black Hair Cap & Hanging Strands
+    const hairCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.164, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      hairMat
+    );
+    hairCap.scale.set(0.9, 1.15, 0.98);
+    hairCap.position.set(0, 0.02, -0.02);
+    headGroup.add(hairCap);
+
+    for (let i = 0; i < 16; i++) {
+      const a = -1.7 + (i / 15) * 3.4;
+      const strand = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.34 + (i % 3) * 0.09, 0.016), hairMat);
+      strand.position.set(Math.sin(a) * 0.145, -0.02, Math.cos(a) * 0.1 - 0.04);
+      strand.rotation.z = -Math.sin(a) * 0.15;
+      headGroup.add(strand);
+    }
+
+    torsoGroup.add(headGroup);
+    humanRig.add(torsoGroup);
+    root.add(humanRig);
+
+    // Cute ghost plane (only shown in Baby Mode)
+    const cuteMat = new THREE.MeshStandardMaterial({
+      map: this.cuteTex,
+      transparent: true,
+      alphaTest: 0.04,
+      side: THREE.DoubleSide,
+      emissiveMap: this.cuteTex,
+      emissive: new THREE.Color(0xffeef6),
+      emissiveIntensity: 0.75
+    });
+    const cutePlane = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), cuteMat);
+    cutePlane.position.set(0, 1.45, 0);
+    cutePlane.visible = false;
+    root.add(cutePlane);
+
+    // Dramatic red/cold face illumination during chase
+    const aura = new THREE.PointLight(0xd91828, 1.9, 5.2);
+    aura.position.set(0, 1.85, 0.72);
+    root.add(aura);
+
+    root.userData.humanRig = humanRig;
+    root.userData.cutePlane = cutePlane;
+    root.userData.legL = legL;
+    root.userData.legR = legR;
+    root.userData.armL = armL;
+    root.userData.armR = armR;
+    root.userData.headGroup = headGroup;
+    root.userData.aura = aura;
+    return root;
   }
 
   _createPhotorealisticEntity(isChaser) {
@@ -317,12 +643,30 @@ export class HorrorEntities {
         this.chaser.position.z += (dz / dist) * step;
         this.chaser.lookAt(playerPos.x, this.chaser.position.y, playerPos.z);
 
-        // Uncanny lurching & rapid horror twitching while sprinting toward player
-        const t = now * 0.026;
-        this.chaser.position.y = Math.abs(Math.sin(t)) * 0.16;
-        const fp = this.chaser.userData.figurePlane;
-        if (fp) {
-          fp.rotation.z = Math.sin(t * 0.8) * 0.09 + (Math.random() - 0.5) * 0.14;
+        // Articulated 3D human sprinting animation + uncanny head-twitching!
+        const t = now * 0.018;
+        this.chaser.position.y = Math.abs(Math.sin(t)) * 0.11;
+
+        if (!this.babyMode && this.chaser.userData.legL) {
+          const legSwing = Math.sin(t) * 0.85;
+          this.chaser.userData.legL.rotation.x = legSwing;
+          this.chaser.userData.legR.rotation.x = -legSwing;
+          this.chaser.userData.legL.userData.knee.rotation.x = Math.max(0, -legSwing * 0.9);
+          this.chaser.userData.legR.userData.knee.rotation.x = Math.max(0, legSwing * 0.9);
+
+          // Arms reaching & pumping frantically forward
+          this.chaser.userData.armL.rotation.x = -0.75 - Math.sin(t) * 0.55;
+          this.chaser.userData.armR.rotation.x = -0.75 + Math.sin(t) * 0.55;
+
+          // Terrifying erratic head twitching
+          const hg = this.chaser.userData.headGroup;
+          if (hg) {
+            hg.rotation.z = 0.3 + (Math.random() - 0.5) * 0.48;
+            hg.rotation.y = (Math.random() - 0.5) * 0.25;
+            hg.rotation.x = (Math.random() - 0.5) * 0.2;
+          }
+        } else if (this.chaser.userData.cutePlane) {
+          this.chaser.userData.cutePlane.rotation.z = Math.sin(t * 0.6) * 0.12;
         }
       }
 
