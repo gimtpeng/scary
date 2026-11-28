@@ -1,50 +1,47 @@
 import * as THREE from "three";
 
-// Load an image on a dark background, crush contrast like a raw 90s VHS/CCTV capture,
-// and key out dark background/tape-edge pixels into smooth transparency
-function loadAlphaKeyedTexture(url, thresholdLow = 26, thresholdHigh = 72) {
+// Load ghost image on pure black background, preserving original white/blood-red colors
+// while keying out black background pixels into smooth transparency
+function loadAlphaKeyedTexture(url, thresholdLow = 10, thresholdHigh = 32) {
   const c = document.createElement("canvas");
   c.width = 512;
-  c.height = 768;
+  c.height = 512;
   const tex = new THREE.CanvasTexture(c);
 
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.onload = () => {
-    // Downsample slightly then draw back for authentic gritty CCTV texture (removes smooth AI gloss)
-    c.width = 320;
-    c.height = 480;
+    c.width = img.width;
+    c.height = img.height;
     const ctx = c.getContext("2d");
-    ctx.drawImage(img, 0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0);
     const imgData = ctx.getImageData(0, 0, c.width, c.height);
     const d = imgData.data;
     const w = c.width;
     const h = c.height;
 
     for (let y = 0; y < h; y++) {
-      const ny = Math.abs((y / h) * 2 - 1);
-      const edgeY = ny > 0.82 ? Math.max(0, 1 - (ny - 0.82) / 0.18) : 1;
       for (let x = 0; x < w; x++) {
-        const nx = Math.abs((x / w) * 2 - 1);
-        const edgeX = nx > 0.72 ? Math.max(0, 1 - (nx - 0.72) / 0.28) : 1;
-
         const idx = (y * w + x) * 4;
-        const rawLum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
-        // High-contrast monochrome analog grain
-        const grain = (Math.random() - 0.5) * 18;
-        const cLum = Math.max(0, Math.min(255, (rawLum - 110) * 1.45 + 110 + grain));
+        const r = d[idx];
+        const g = d[idx + 1];
+        const b = d[idx + 2];
+        const maxCh = Math.max(r, g, b);
 
-        d[idx] = cLum * 0.94;
-        d[idx + 1] = cLum * 0.96;
-        d[idx + 2] = cLum * 0.92;
+        // Keep dark eyes/hair inside the face area opaque, only key out pure black outer background
+        const nx = (x / w) * 2 - 1;
+        const ny = (y / h) * 2 - 1;
+        const inFaceCore = nx * nx * 1.9 + (ny + 0.08) * (ny + 0.08) * 1.5 < 0.42;
 
         let alpha = 1;
-        if (rawLum < thresholdLow) {
-          alpha = 0;
-        } else if (rawLum < thresholdHigh) {
-          alpha = (rawLum - thresholdLow) / (thresholdHigh - thresholdLow);
+        if (!inFaceCore) {
+          if (maxCh < thresholdLow) {
+            alpha = 0;
+          } else if (maxCh < thresholdHigh) {
+            alpha = (maxCh - thresholdLow) / (thresholdHigh - thresholdLow);
+          }
         }
-        d[idx + 3] = Math.round(alpha * edgeX * edgeY * 255);
+        d[idx + 3] = Math.round(alpha * 255);
       }
     }
     ctx.putImageData(imgData, 0, 0);
@@ -59,7 +56,7 @@ export class HorrorEntities {
     this.scene = scene;
     this.camera = camera;
 
-    this.bodyTex = loadAlphaKeyedTexture("./assets/ghost_body.jpg", 26, 72);
+    this.bodyTex = loadAlphaKeyedTexture("./assets/ghost_body.jpg", 10, 32);
 
     this.ghost = this._createPhotorealisticEntity(false);
     this.ghost.visible = false;
@@ -94,29 +91,22 @@ export class HorrorEntities {
       emissiveIntensity: isChaser ? 0.52 : 0.35
     });
 
-    const figurePlane = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 2.22), mat);
-    figurePlane.position.y = 1.12;
-    g.add(figurePlane);
+    // Dark shadowy shroud body beneath the floating cursed face
+    const shroudMat = new THREE.MeshStandardMaterial({ color: 0x050406, roughness: 0.96 });
+    const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 1.55, 10), shroudMat);
+    shroud.position.y = 0.78;
+    g.add(shroud);
 
-    // Subtle second cross-shadow depth layer behind for volume in dim light
-    const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.52, 2.24),
-      new THREE.MeshBasicMaterial({
-        map: this.bodyTex,
-        color: 0x060408,
-        transparent: true,
-        opacity: 0.65,
-        side: THREE.DoubleSide
-      })
-    );
-    shadowPlane.position.set(0, 1.12, -0.06);
-    g.add(shadowPlane);
+    // Vivid cursed face plane floating at eye level
+    const figurePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.05), mat);
+    figurePlane.position.set(0, 1.78, 0.12);
+    g.add(figurePlane);
 
     // Cold eerie rim/underlight so the terrifying face stands out in flickering darkness
     const aura = new THREE.PointLight(
-      isChaser ? 0xd91828 : 0x8da0b8,
-      isChaser ? 1.9 : 0.7,
-      isChaser ? 5.2 : 2.8
+      isChaser ? 0xd91828 : 0xb8c4d4,
+      isChaser ? 1.9 : 0.75,
+      isChaser ? 5.2 : 3.0
     );
     aura.position.set(0, 1.85, 0.72);
     g.add(aura);
@@ -266,11 +256,15 @@ export function drawJumpscareFace(canvas) {
     ctx.scale(scale, scale);
     ctx.rotate((Math.random() - 0.5) * 0.1);
     if (invertFlash) {
-      ctx.filter = "grayscale(1) invert(1) contrast(2.2)";
+      ctx.filter = "invert(1) contrast(1.8)";
     } else {
-      ctx.filter = "grayscale(0.85) contrast(1.65) brightness(0.95)";
+      ctx.filter = "contrast(1.22) saturate(1.2)";
     }
-    ctx.drawImage(jumpscareImg, -w / 2, -h / 2, w, h);
+    // Preserve aspect ratio centered on pitch black so the face isn't stretched
+    const aspect = jumpscareImg.naturalWidth / jumpscareImg.naturalHeight;
+    const drawH = h * 1.04;
+    const drawW = drawH * aspect;
+    ctx.drawImage(jumpscareImg, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
   }
 
