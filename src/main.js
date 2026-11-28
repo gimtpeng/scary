@@ -359,11 +359,12 @@ class LucidCheckApp {
       this.keys[e.code] = false;
     });
 
-    // Click anywhere on 3D canvas to lock mouse look (native Pointer Lock + seamless Streamlit iframe fallback)
+    // Click anywhere on screen (not on a button/modal) to lock mouse look
     const canvas = this.renderer.domElement;
-    canvas.addEventListener("mousedown", (e) => {
+    document.addEventListener("mousedown", (e) => {
       if (this.state.phase !== "playing" && this.state.phase !== "chase") return;
       if (this.monitorFocused || this.settingsOpen || this.gunModalOpen || this.lockedInput) return;
+      if (e.target && e.target.closest && e.target.closest("button, input, .modal-overlay")) return;
 
       this.lastMouse = { x: e.clientX, y: e.clientY };
       this._setMouseLook(true);
@@ -409,11 +410,11 @@ class LucidCheckApp {
         this.lastMouse = { x: e.clientX, y: e.clientY };
 
         // Smooth edge-turning when cursor reaches left/right edge inside Streamlit iframe
-        const edgeMargin = Math.max(48, window.innerWidth * 0.08);
+        const edgeMargin = Math.max(80, window.innerWidth * 0.14);
         if (e.clientX < edgeMargin) {
-          this.mouseEdgeTurn = (1 - e.clientX / edgeMargin) * 2.1;
+          this.mouseEdgeTurn = (1 - e.clientX / edgeMargin) * 2.8;
         } else if (e.clientX > window.innerWidth - edgeMargin) {
-          this.mouseEdgeTurn = -((e.clientX - (window.innerWidth - edgeMargin)) / edgeMargin) * 2.1;
+          this.mouseEdgeTurn = -((e.clientX - (window.innerWidth - edgeMargin)) / edgeMargin) * 2.8;
         } else {
           this.mouseEdgeTurn = 0;
         }
@@ -1306,10 +1307,10 @@ class LucidCheckApp {
 
     let forward = 0;
     let right = 0;
-    if (this.keys["KeyW"] || this.keys["ArrowUp"]) forward += 1;
-    if (this.keys["KeyS"] || this.keys["ArrowDown"]) forward -= 1;
-    if (this.keys["KeyD"] || this.keys["ArrowRight"]) right += 1;
-    if (this.keys["KeyA"] || this.keys["ArrowLeft"]) right -= 1;
+    if (this.keys["KeyW"]) forward += 1;
+    if (this.keys["KeyS"]) forward -= 1;
+    if (this.keys["KeyD"]) right += 1;
+    if (this.keys["KeyA"]) right -= 1;
 
     const moving = forward !== 0 || right !== 0;
     const wantsSprint = (this.keys["ShiftLeft"] || this.keys["ShiftRight"]) && moving && this.stamina > 5;
@@ -1490,12 +1491,21 @@ class LucidCheckApp {
     });
 
     if (this.state.phase === "playing" || inChase) {
+      // Keyboard arrow-key camera rotation (great fallback inside Streamlit iframe)
+      if (!this.monitorFocused && !this.settingsOpen && !this.gunModalOpen && !this.lockedInput) {
+        const keyLookSpeed = 2.1 * this.sensitivity * dt;
+        if (this.keys["ArrowLeft"]) this.yaw += keyLookSpeed;
+        if (this.keys["ArrowRight"]) this.yaw -= keyLookSpeed;
+        if (this.keys["ArrowUp"]) this.pitch = Math.min(1.25, this.pitch + keyLookSpeed * 0.7);
+        if (this.keys["ArrowDown"]) this.pitch = Math.max(-1.25, this.pitch - keyLookSpeed * 0.7);
+      }
+
       // Apply smooth edge-turn rotation in Streamlit iframe fallback mode
       if (this.mouseLookActive && !document.pointerLockElement && this.mouseEdgeTurn !== 0) {
         this.yaw += this.mouseEdgeTurn * this.sensitivity * dt;
-        if (this.seated) {
-          this.yaw = Math.max(-2.88, Math.min(2.88, this.yaw));
-        }
+      }
+      if (this.seated) {
+        this.yaw = Math.max(-2.88, Math.min(2.88, this.yaw));
       }
       this._updateMovement(dt);
       this._updateRaycast();
