@@ -59,6 +59,10 @@ html, body {
   background: radial-gradient(circle at center, transparent 30%, rgba(120, 0, 10, 0.85) 100%);
 }
 
+#vignette.baby-bright {
+  background: radial-gradient(circle at center, rgba(255, 248, 235, 0.05) 55%, rgba(255, 224, 236, 0.18) 100%);
+}
+
 #film-grain {
   position: fixed;
   inset: 0;
@@ -395,6 +399,13 @@ html, body {
   border-color: var(--accent-red);
   background: rgba(201, 32, 44, 0.24);
   box-shadow: 0 0 14px rgba(201, 32, 44, 0.35);
+}
+
+.diff-btn.baby.active {
+  border-color: #ff9ec4;
+  background: rgba(255, 158, 196, 0.24);
+  color: #fff0f6;
+  box-shadow: 0 0 14px rgba(255, 158, 196, 0.45);
 }
 
 .title-actions {

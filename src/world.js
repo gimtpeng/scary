@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { drawCuteGhostOnCtx } from "./entities.js";
 
 export class ApartmentWorld {
   constructor(scene, monitorCanvas) {
@@ -28,6 +29,7 @@ export class ApartmentWorld {
 
     this.clockTimeSec = 2 * 3600 + 14 * 60; // 02:14
     this.morningMode = false;
+    this.babyMode = false;
     this.flickerTimer = 0;
     this.booksGroup = null;
     this.revolverGroup = null;
@@ -495,17 +497,26 @@ export class ApartmentWorld {
       this.scene.add(coat);
     });
 
-    // Dream anomaly entity hiding inside the wardrobe between the coats (photorealistic ghost face!)
+    // Dream anomaly entity hiding inside the wardrobe between the coats
     this.wardrobeEntity = new THREE.Group();
-    const wFaceTex = new THREE.TextureLoader().load("./assets/ghost_face.jpg");
-    const wFace = new THREE.Mesh(
+    this.wardrobeScaryTex = new THREE.TextureLoader().load("./assets/ghost_face.jpg");
+    const cuteCanvas = document.createElement("canvas");
+    cuteCanvas.width = 256;
+    cuteCanvas.height = 256;
+    const cctx = cuteCanvas.getContext("2d");
+    cctx.fillStyle = "#fff0f6";
+    cctx.fillRect(0, 0, 256, 256);
+    drawCuteGhostOnCtx(cctx, 128, 140, 0.85);
+    this.wardrobeCuteTex = new THREE.CanvasTexture(cuteCanvas);
+
+    this.wardrobeFaceMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(0.46, 0.46),
-      new THREE.MeshBasicMaterial({ map: wFaceTex, transparent: true, opacity: 0.96 })
+      new THREE.MeshBasicMaterial({ map: this.wardrobeScaryTex, transparent: true, opacity: 0.96 })
     );
-    wFace.position.set(wx, 1.56, wz + 0.14);
+    this.wardrobeFaceMesh.position.set(wx, 1.56, wz + 0.14);
     const wGlow = new THREE.PointLight(0xcc1826, 0.75, 2.0);
     wGlow.position.set(wx, 1.56, wz + 0.34);
-    this.wardrobeEntity.add(wFace, wGlow);
+    this.wardrobeEntity.add(this.wardrobeFaceMesh, wGlow);
     this.wardrobeEntity.visible = false;
     this.scene.add(this.wardrobeEntity);
 
@@ -592,30 +603,58 @@ export class ApartmentWorld {
     this.scene.add(this.stoveGlow);
   }
 
-  applyLoopState(isDream, day, anomalies) {
+  applyLoopState(isDream, day, anomalies, babyMode = false) {
     this.anomalies = anomalies;
     this.morningMode = false;
+    this.babyMode = babyMode;
     this.clockTimeSec = (1 + day) * 3600 + (10 + Math.floor(Math.random() * 35)) * 60;
     this.setGunVisible(false);
     this.setDeliveryVisible(false);
     this.setStoveActive(false);
     this.setDoorState(false, false);
 
-    // Reset lighting to eerie night
-    this.ambientLight.color.setHex(0x202536);
-    this.ambientLight.intensity = 0.72;
-    this.bedroomLight.intensity = 0.55;
-    this.hallwayLight.intensity = 0.75;
-    this.sunLight.intensity = 0;
+    if (babyMode) {
+      // Bright, warm, cozy lighting everywhere!
+      this.ambientLight.color.setHex(0xfff4e2);
+      this.ambientLight.intensity = 1.55;
+      this.bedroomLight.color.setHex(0xfff5e4);
+      this.bedroomLight.intensity = 1.35;
+      this.hallwayLight.color.setHex(0xfff6e8);
+      this.hallwayLight.intensity = 1.35;
+      this.hallwayLight2.color.setHex(0xfff6e8);
+      this.hallwayLight2.intensity = 1.35;
+      this.entranceLight.intensity = 1.1;
+      this.kitchenLight.intensity = 1.25;
+      this.tubeMat1.color.setHex(0xfffdf5);
+      this.tubeMat2.color.setHex(0xfffdf5);
+      this.sunLight.intensity = 0.6;
+    } else {
+      // Eerie dark night lighting
+      this.ambientLight.color.setHex(0x202536);
+      this.ambientLight.intensity = 0.72;
+      this.bedroomLight.color.setHex(0x6e6a78);
+      this.bedroomLight.intensity = 0.55;
+      this.hallwayLight.color.setHex(0xb8c8d8);
+      this.hallwayLight.intensity = 0.9;
+      this.hallwayLight2.color.setHex(0xb8c8d8);
+      this.hallwayLight2.intensity = 0.85;
+      this.entranceLight.intensity = 0.35;
+      this.kitchenLight.intensity = 0.65;
+      this.sunLight.intensity = 0;
+    }
 
     // Shelf anomaly
     if (this.booksGroup) {
       this.booksGroup.rotation.z = anomalies.shelf === "upside_down" ? Math.PI : 0;
     }
 
-    // Wardrobe anomaly (slightly ajar + lurking face inside when dream anomaly active)
+    // Wardrobe anomaly (cute ghost in babyMode, scary ghost otherwise)
     if (this.wardrobeEntity) {
       this.wardrobeEntity.visible = anomalies.wardrobe === "entity";
+      if (this.wardrobeFaceMesh) {
+        this.wardrobeFaceMesh.material.map = babyMode ? this.wardrobeCuteTex : this.wardrobeScaryTex;
+        this.wardrobeFaceMesh.material.needsUpdate = true;
+      }
     }
     this.setWardrobeOpen(false);
 
@@ -995,16 +1034,20 @@ export class ApartmentWorld {
     ctx.fillStyle = "rgba(74, 144, 217, 0.14)";
     ctx.fillRect(40, 180, 75, 55);
 
-    // Dream anomaly: photorealistic pale ghost standing right behind you in the mirror!
+    // Dream anomaly: cute ghost in Baby Mode, scary ghost otherwise
     if (this.anomalies.mirror === "ghost") {
-      ctx.fillStyle = "rgba(8, 7, 10, 0.9)";
-      ctx.fillRect(68, 220, 120, 290);
-      if (this.ghostFaceImg && this.ghostFaceImg.complete && this.ghostFaceImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.92;
-        ctx.drawImage(this.ghostFaceImg, 54, 105, 148, 148);
-        ctx.restore();
+      if (this.babyMode) {
+        drawCuteGhostOnCtx(ctx, 128, 220, 0.65);
+      } else {
+        ctx.fillStyle = "rgba(8, 7, 10, 0.9)";
+        ctx.fillRect(68, 220, 120, 290);
+        if (this.ghostFaceImg && this.ghostFaceImg.complete && this.ghostFaceImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          ctx.globalAlpha = 0.92;
+          ctx.drawImage(this.ghostFaceImg, 54, 105, 148, 148);
+          ctx.restore();
+        }
       }
     }
 
@@ -1261,7 +1304,17 @@ export class ApartmentWorld {
       this.booksGroup.position.x = -2.72 + Math.sin(performance.now() * 0.03) * 0.015;
     }
 
-    // Dramatic hallway fluorescent flickering (both ceiling tubes + point lights)
+    // Dramatic hallway fluorescent flickering (disabled in Baby Mode so all lights stay steady & bright!)
+    if (this.babyMode) {
+      this.hallwayLight.color.setHex(0xfff6e8);
+      this.hallwayLight.intensity = 1.35;
+      this.hallwayLight2.color.setHex(0xfff6e8);
+      this.hallwayLight2.intensity = 1.35;
+      this.tubeMat1.color.setHex(0xfffdf5);
+      this.tubeMat2.color.setHex(0xfffdf5);
+      return;
+    }
+
     this.flickerTimer -= dt;
     if (this.flickerTimer <= 0) {
       if (inChase) {

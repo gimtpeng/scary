@@ -50,8 +50,8 @@ def build_bundled_game_html() -> str:
         "src/i18n.js",
         "src/audio.js",
         "src/minigame.js",
-        "src/world.js",
         "src/entities.js",
+        "src/world.js",
         "src/gameState.js",
         "src/main.js",
     ]
@@ -96,3 +96,4 @@ def build_bundled_game_html() -> str:
 
 game_html = build_bundled_game_html()
 components.html(game_html, height=900, scrolling=False)
+

@@ -5,9 +5,13 @@ export class GameState {
   }
 
   setDifficulty(diff) {
-    if (["easy", "normal", "hard"].includes(diff)) {
+    if (["baby", "easy", "normal", "hard"].includes(diff)) {
       this.difficulty = diff;
     }
+  }
+
+  isBabyMode() {
+    return this.difficulty === "baby";
   }
 
   resetRun() {
@@ -38,7 +42,7 @@ export class GameState {
   }
 
   _applyDifficultyTargets() {
-    if (this.difficulty === "easy") {
+    if (this.difficulty === "baby" || this.difficulty === "easy") {
       this.eventsRequiredThisLoop = 1;
       this.requiredClues = 2;
       this.requiredStages = 1;
@@ -56,7 +60,7 @@ export class GameState {
 
   _rollDreamCount(day) {
     const roll = Math.random();
-    if (this.difficulty === "easy") {
+    if (this.difficulty === "baby" || this.difficulty === "easy") {
       if (day <= 2) return roll < 0.15 ? 0 : 1;
       return roll < 0.12 ? 0 : roll < 0.7 ? 1 : 2;
     }
@@ -99,8 +103,8 @@ export class GameState {
 
     let count;
     let pool;
-    if (this.difficulty === "easy") {
-      // Easy: 4-5 clear anomalies spread everywhere
+    if (this.difficulty === "baby" || this.difficulty === "easy") {
+      // Easy / Baby: 4-5 clear anomalies spread everywhere
       count = 4 + (Math.random() < 0.5 ? 1 : 0);
       pool = [...obviousPool, ...hiddenPool].sort(() => Math.random() - 0.5);
     } else if (this.difficulty === "hard") {
@@ -172,6 +176,7 @@ export class GameState {
 
   getChaseSpeed() {
     // Player sprint speed is 4.4 m/s, walk speed is 2.5 m/s
+    if (this.difficulty === "baby") return Math.min(3.1, 2.3 + this.day * 0.12);
     if (this.difficulty === "easy") return Math.min(3.55, 2.65 + this.day * 0.16);
     if (this.difficulty === "hard") return Math.min(4.26, 3.45 + this.day * 0.17);
     return Math.min(4.08, 3.05 + this.day * 0.2);

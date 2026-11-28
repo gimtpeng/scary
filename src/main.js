@@ -3,7 +3,7 @@ import { I18n } from "./i18n.js";
 import { HorrorAudio } from "./audio.js";
 import { ApartmentWorld } from "./world.js";
 import { MazeMinigame } from "./minigame.js";
-import { HorrorEntities, drawJumpscareFace } from "./entities.js";
+import { HorrorEntities, drawJumpscareFace, drawCuteGhostOnCtx } from "./entities.js";
 import { GameState } from "./gameState.js";
 
 class LucidCheckApp {
@@ -618,7 +618,12 @@ class LucidCheckApp {
     this.entities.resetHands();
     this.entities.hideGhost();
 
-    this.world.applyLoopState(this.state.isDream, this.state.day, this.state.anomalies);
+    const isBaby = this.state.isBabyMode();
+    this.world.applyLoopState(this.state.isDream, this.state.day, this.state.anomalies, isBaby);
+    this.entities.setBabyMode(isBaby);
+    this.scene.background = new THREE.Color(isBaby ? 0x3b3847 : 0x050508);
+    this.scene.fog = new THREE.FogExp2(isBaby ? 0x3b3847 : 0x050508, isBaby ? 0.022 : 0.085);
+    this.dom.vignette.classList.toggle("baby-bright", isBaby);
     this.minigame.configure(this.state.day, this.state.isDream);
     this.dom.minigameStageLabel.textContent = this.i18n.t("minigame_stage", { n: 1 });
     this._refreshDesktopContent();
@@ -864,11 +869,13 @@ class LucidCheckApp {
       ctx.fillRect(205, 28, 50, 8);
     }
 
-    // Dream anomaly: photorealistic ghost standing in the hallway staring at camera
+    // Dream anomaly: cute ghost in Baby Mode, scary ghost otherwise
     if (pcCorrupted) {
       const jitterX = (Math.random() - 0.5) * 5;
       const cx = 230 + jitterX;
-      if (this.cctvGhostImg && this.cctvGhostImg.complete && this.cctvGhostImg.naturalWidth > 0) {
+      if (this.state.isBabyMode()) {
+        drawCuteGhostOnCtx(ctx, cx, 155, 0.52);
+      } else if (this.cctvGhostImg && this.cctvGhostImg.complete && this.cctvGhostImg.naturalWidth > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "screen";
         ctx.globalAlpha = 0.92;
@@ -876,7 +883,7 @@ class LucidCheckApp {
         ctx.restore();
       }
       // Red REC motion-detection bounding box
-      ctx.strokeStyle = "#ff2e3d";
+      ctx.strokeStyle = this.state.isBabyMode() ? "#ff85b3" : "#ff2e3d";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(cx - 46, 68, 92, 172);
     }
@@ -945,7 +952,7 @@ class LucidCheckApp {
     this.world.setDoorState(true, false);
     this.world.setGunVisible(true);
     this.audio.setAmbientMode("chase");
-    this.audio.playJumpscare();
+    this.audio.playJumpscare(this.state.isBabyMode());
     this.cameraShake = 0.55;
     this.dom.vignette.classList.add("danger");
     this.dom.chaseHud.classList.remove("hidden");
@@ -984,8 +991,8 @@ class LucidCheckApp {
   }
 
   _triggerJumpscare(duration = 0.65) {
-    this.audio.playJumpscare();
-    this.cameraShake = 0.6;
+    this.audio.playJumpscare(this.state.isBabyMode());
+    this.cameraShake = this.state.isBabyMode() ? 0.15 : 0.6;
     this.jumpscareActive = true;
     this.dom.jumpscareOverlay.classList.remove("hidden");
     setTimeout(() => {
@@ -1403,7 +1410,7 @@ class LucidCheckApp {
     }
 
     if (this.jumpscareActive) {
-      drawJumpscareFace(this.dom.jumpscareCanvas);
+      drawJumpscareFace(this.dom.jumpscareCanvas, this.state.isBabyMode());
     }
 
     if (this.subtitleTimer > 0) {

@@ -51,12 +51,99 @@ function loadAlphaKeyedTexture(url, thresholdLow = 10, thresholdHigh = 32) {
   return tex;
 }
 
+// Procedural adorable kawaii ghost for Baby Mode!
+export function drawCuteGhostOnCtx(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Soft white wavy ghost sheet body
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, -30, 88, Math.PI, 0, false);
+  ctx.lineTo(88, 72);
+  ctx.quadraticCurveTo(66, 98, 44, 72);
+  ctx.quadraticCurveTo(22, 98, 0, 72);
+  ctx.quadraticCurveTo(-22, 98, -44, 72);
+  ctx.quadraticCurveTo(-66, 98, -88, 72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#ffd1e6";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Cute stubby little arms
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(-92, 6, 22, 14, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(92, 6, 22, 14, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Big sparkly anime eyes
+  for (const ex of [-32, 32]) {
+    ctx.fillStyle = "#2b2233";
+    ctx.beginPath();
+    ctx.ellipse(ex, -28, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex - 5, -34, 5.5, 0, Math.PI * 2);
+    ctx.arc(ex + 4, -22, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rosy pink blush cheeks
+  ctx.fillStyle = "rgba(255, 130, 175, 0.65)";
+  ctx.beginPath();
+  ctx.ellipse(-56, -4, 16, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(56, -4, 16, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tiny happy ":3" smile
+  ctx.strokeStyle = "#2b2233";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(-8, -4, 8, 0.15, Math.PI - 0.15);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(8, -4, 8, 0.15, Math.PI - 0.15);
+  ctx.stroke();
+
+  // Cute pink ribbon on top
+  ctx.fillStyle = "#ff85b3";
+  ctx.beginPath();
+  ctx.ellipse(-18, -112, 16, 10, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(18, -112, 16, 10, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ff5c99";
+  ctx.beginPath();
+  ctx.arc(0, -110, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function createCuteGhostTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 512, 512);
+  drawCuteGhostOnCtx(ctx, 256, 276, 1.55);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class HorrorEntities {
   constructor(scene, camera) {
     this.scene = scene;
     this.camera = camera;
+    this.babyMode = false;
 
     this.bodyTex = loadAlphaKeyedTexture("./assets/ghost_body.jpg", 10, 32);
+    this.cuteTex = createCuteGhostTexture();
 
     this.ghost = this._createPhotorealisticEntity(false);
     this.ghost.visible = false;
@@ -74,6 +161,27 @@ export class HorrorEntities {
     this.camera.add(this.handsGroup);
     this.handsAnim = 0;
     this.handsActive = false;
+  }
+
+  setBabyMode(enabled) {
+    this.babyMode = enabled;
+    [this.ghost, this.chaser].forEach((entity) => {
+      const fp = entity.userData.figurePlane;
+      const shroud = entity.userData.shroud;
+      const aura = entity.userData.aura;
+      if (fp) {
+        fp.material.map = enabled ? this.cuteTex : this.bodyTex;
+        fp.material.emissiveMap = enabled ? this.cuteTex : this.bodyTex;
+        fp.material.emissive.setHex(enabled ? 0xffeef6 : 0xd8e2f0);
+        fp.material.emissiveIntensity = enabled ? 0.75 : 0.45;
+        fp.material.needsUpdate = true;
+        fp.scale.set(enabled ? 1.25 : 1, enabled ? 1.25 : 1, 1);
+      }
+      if (shroud) shroud.visible = !enabled;
+      if (aura) {
+        aura.color.setHex(enabled ? 0xffb8d9 : 0xd91828);
+      }
+    });
   }
 
   _createPhotorealisticEntity(isChaser) {
@@ -112,6 +220,8 @@ export class HorrorEntities {
     g.add(aura);
 
     g.userData.figurePlane = figurePlane;
+    g.userData.shroud = shroud;
+    g.userData.aura = aura;
     return g;
   }
 
@@ -238,10 +348,29 @@ export class HorrorEntities {
 const jumpscareImg = new Image();
 jumpscareImg.src = "./assets/jumpscare_face.jpg";
 
-export function drawJumpscareFace(canvas) {
+export function drawJumpscareFace(canvas, babyMode = false) {
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
+
+  if (babyMode) {
+    // Super cute pastel "BOO! ♡" card instead of scary jumpscare!
+    const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.65);
+    grad.addColorStop(0, "#fff5fa");
+    grad.addColorStop(1, "#ffd4e8");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const bounce = Math.sin(performance.now() * 0.018) * 14;
+    drawCuteGhostOnCtx(ctx, w / 2, h / 2 + 12 + bounce, 1.35);
+
+    ctx.fillStyle = "#ff5c99";
+    ctx.font = "bold 36px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BOO! ♡", w / 2, 64);
+    return;
+  }
+
   const jx = (Math.random() - 0.5) * 34;
   const jy = (Math.random() - 0.5) * 28;
   const scale = 1.06 + Math.random() * 0.18;

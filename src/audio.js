@@ -352,9 +352,27 @@ export class HorrorAudio {
     osc.stop(now + 0.36);
   }
 
-  playJumpscare() {
+  playJumpscare(cute = false) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
+
+    if (cute) {
+      // Playful cartoon "boo!" chime instead of scary shriek
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, now + idx * 0.06);
+        g.gain.setValueAtTime(0.16, now + idx * 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.26);
+      });
+      return;
+    }
 
     // Layered dissonant shriek
     const freqs = [295, 417, 622, 880, 1244];
