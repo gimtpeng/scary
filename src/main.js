@@ -1149,11 +1149,11 @@ class LucidCheckApp {
     this.dom.chaseHud.classList.remove("hidden");
     this._showSubtitle(this.i18n.t("react_chase_start"), 4.0);
 
-    // Spawn chaser behind the player so they MUST sprint up the flickering hallway back to their desk!
+    // Spawn chaser behind the player along the 30m hallway so they sprint back to the bedroom!
     const spawnPos =
       sourceEvent === "ramen"
-        ? new THREE.Vector3(0, 0, 13.0)
-        : new THREE.Vector3(-2.6, 0, 11.2);
+        ? new THREE.Vector3(0, 0, 32.8)
+        : new THREE.Vector3(2.8, 0, 30.0);
     this.entities.startChase(spawnPos, this.state.getChaseSpeed());
     this._updateChasePrompt();
     this._refreshHUDText();
@@ -1360,6 +1360,28 @@ class LucidCheckApp {
     } else if (id === "footprints") {
       this._showSubtitle(this.i18n.t("inspect_footprints_dream"), 4.0);
       this.audio.playGlitch();
+    } else if (id === "bath_mirror") {
+      if (this.state.anomalies.bath_mirror === "blood_writing") {
+        this._showSubtitle(this.i18n.t("inspect_bath_mirror_dream"), 4.0);
+        this.audio.playGlitch();
+      } else {
+        this._showSubtitle(this.i18n.t("inspect_bath_mirror_normal"));
+      }
+    } else if (id === "storage") {
+      this._showSubtitle(
+        this.i18n.t(this.state.anomalies.storage === "floating_boxes" ? "inspect_storage_dream" : "inspect_storage_normal")
+      );
+    } else if (id === "spare_room") {
+      if (this.state.anomalies.spare_room === "chair_watcher") {
+        this._showSubtitle(this.i18n.t("inspect_spare_room_dream"), 4.0);
+        this.audio.playGlitch();
+      } else {
+        this._showSubtitle(this.i18n.t("inspect_spare_room_normal"));
+      }
+    } else if (id === "washer") {
+      this._showSubtitle(
+        this.i18n.t(this.state.anomalies.washer === "blood_spin" ? "inspect_washer_dream" : "inspect_washer_normal")
+      );
     }
   }
 
@@ -1487,9 +1509,9 @@ class LucidCheckApp {
     const wantsSprint = (this.keys["ShiftLeft"] || this.keys["ShiftRight"]) && moving && this.stamina > 5;
 
     if (wantsSprint) {
-      this.stamina = Math.max(0, this.stamina - 28 * dt);
+      this.stamina = Math.max(0, this.stamina - 16 * dt);
     } else {
-      this.stamina = Math.min(100, this.stamina + 16 * dt);
+      this.stamina = Math.min(100, this.stamina + 20 * dt);
     }
     this.dom.staminaFill.style.width = `${this.stamina}%`;
 

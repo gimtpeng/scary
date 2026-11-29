@@ -90,7 +90,11 @@ export class GameState {
       doll: "normal",
       poster: "normal",
       fan: "normal",
-      footprints: "normal"
+      footprints: "normal",
+      bath_mirror: "normal",
+      storage: "normal",
+      spare_room: "normal",
+      washer: "normal"
     };
     if (!isDream) return base;
 
@@ -99,7 +103,8 @@ export class GameState {
       { key: "window", values: ["red_moon", "void", "figure"] },
       { key: "mirror", values: ["ghost"] },
       { key: "tv", values: ["static_face"] },
-      { key: "footprints", values: ["blood"] }
+      { key: "footprints", values: ["blood"] },
+      { key: "washer", values: ["blood_spin"] }
     ];
     const hiddenPool = [
       { key: "wardrobe", values: ["entity"] },
@@ -108,7 +113,10 @@ export class GameState {
       { key: "pc", values: ["corrupted"] },
       { key: "doll", values: ["staring"] },
       { key: "poster", values: ["cursed"] },
-      { key: "fan", values: ["frenzy"] }
+      { key: "fan", values: ["frenzy"] },
+      { key: "bath_mirror", values: ["blood_writing"] },
+      { key: "storage", values: ["floating_boxes"] },
+      { key: "spare_room", values: ["chair_watcher"] }
     ];
 
     let count;

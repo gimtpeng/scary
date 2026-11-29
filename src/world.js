@@ -25,7 +25,11 @@ export class ApartmentWorld {
       doll: "normal", // 'normal' | 'staring'
       poster: "normal", // 'normal' | 'cursed'
       fan: "normal", // 'normal' | 'frenzy'
-      footprints: "normal" // 'normal' | 'blood'
+      footprints: "normal", // 'normal' | 'blood'
+      bath_mirror: "normal", // 'normal' | 'blood_writing'
+      storage: "normal", // 'normal' | 'floating_boxes'
+      spare_room: "normal", // 'normal' | 'chair_watcher'
+      washer: "normal" // 'normal' | 'blood_spin'
     };
 
     this.wardrobeOpen = false;
@@ -159,6 +163,12 @@ export class ApartmentWorld {
     this.posterCanvas.width = 256;
     this.posterCanvas.height = 360;
     this.posterTex = new THREE.CanvasTexture(this.posterCanvas);
+
+    // Bathroom Mirror dynamic canvas
+    this.bathMirrorCanvas = document.createElement("canvas");
+    this.bathMirrorCanvas.width = 256;
+    this.bathMirrorCanvas.height = 256;
+    this.bathMirrorTex = new THREE.CanvasTexture(this.bathMirrorCanvas);
   }
 
   _buildLights() {
@@ -180,43 +190,58 @@ export class ApartmentWorld {
     this.floorLampLight.position.set(-3.85, 1.72, -1.45);
     this.scene.add(this.floorLampLight);
 
-    // Hallway flickering fluorescent lights (2 fixtures along the corridor)
-    this.hallwayLight = new THREE.PointLight(0xb8c8d8, 0.9, 8.5, 1.7);
-    this.hallwayLight.position.set(0, 2.78, 6.0);
-    this.scene.add(this.hallwayLight);
-
-    this.hallwayLight2 = new THREE.PointLight(0xb8c8d8, 0.85, 8.5, 1.7);
-    this.hallwayLight2.position.set(0, 2.78, 10.8);
-    this.scene.add(this.hallwayLight2);
-
-    // Physical glowing ceiling fluorescent tubes
+    // Hallway flickering fluorescent lights (5 fixtures spaced along the 30m 3x corridor!)
+    this.hallwayLights = [];
+    this.tubeMats = [];
+    this.flickerTimers = [];
     const tubeGeo = new THREE.BoxGeometry(0.14, 0.06, 1.15);
-    this.tubeMat1 = new THREE.MeshBasicMaterial({ color: 0xdceeff });
-    this.tubeMat2 = new THREE.MeshBasicMaterial({ color: 0xdceeff });
     const housingMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.7 });
 
-    const makeFixture = (z, mat) => {
+    [7.0, 13.0, 19.0, 25.0, 31.0].forEach((hz, idx) => {
+      const pl = new THREE.PointLight(0xb8c8d8, 0.9, 9.5, 1.65);
+      pl.position.set(0, 2.78, hz);
+      this.scene.add(pl);
+      this.hallwayLights.push(pl);
+
+      const tMat = new THREE.MeshBasicMaterial({ color: 0xdceeff });
+      this.tubeMats.push(tMat);
+      this.flickerTimers.push(0.15 + idx * 0.14);
+
       const housing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 1.28), housingMat);
-      housing.position.set(0, 2.97, z);
-      const tube = new THREE.Mesh(tubeGeo, mat);
-      tube.position.set(0, 2.93, z);
+      housing.position.set(0, 2.97, hz);
+      const tube = new THREE.Mesh(tubeGeo, tMat);
+      tube.position.set(0, 2.93, hz);
       this.scene.add(housing, tube);
-    };
-    makeFixture(6.0, this.tubeMat1);
-    makeFixture(10.8, this.tubeMat2);
+    });
+    this.hallwayLight = this.hallwayLights[0];
+    this.hallwayLight2 = this.hallwayLights[1];
+    this.tubeMat1 = this.tubeMats[0];
+    this.tubeMat2 = this.tubeMats[1];
 
-    this.flickerTimer2 = 0.4;
-    this.flickerPatternStep = 0;
-
-    // Entrance dim light
-    this.entranceLight = new THREE.PointLight(0x525868, 0.35, 4.5, 2.0);
-    this.entranceLight.position.set(0, 2.6, 12.7);
+    // Extra Room Lights (Bathroom, Storage, Spare Room, Kitchen, Laundry, Entrance)
+    this.entranceLight = new THREE.PointLight(0x525868, 0.45, 5.5, 1.8);
+    this.entranceLight.position.set(0, 2.6, 32.7);
     this.scene.add(this.entranceLight);
 
-    // Kitchen dim light
-    this.kitchenLight = new THREE.PointLight(0xa38b6d, 0.65, 6, 1.8);
-    this.kitchenLight.position.set(-2.8, 2.65, 10.3);
+    this.kitchenLight = new THREE.PointLight(0xa38b6d, 0.75, 6.5, 1.7);
+    this.kitchenLight.position.set(-2.8, 2.65, 26.8);
     this.scene.add(this.kitchenLight);
+
+    this.bathLight = new THREE.PointLight(0x9ec9d9, 0.72, 6.0, 1.7);
+    this.bathLight.position.set(2.8, 2.65, 9.5);
+    this.scene.add(this.bathLight);
+
+    this.storageLight = new THREE.PointLight(0xb5894c, 0.55, 5.8, 1.8);
+    this.storageLight.position.set(-2.8, 2.65, 15.1);
+    this.scene.add(this.storageLight);
+
+    this.spareLight = new THREE.PointLight(0x6d7085, 0.52, 6.5, 1.8);
+    this.spareLight.position.set(3.1, 2.65, 22.0);
+    this.scene.add(this.spareLight);
+
+    this.laundryLight = new THREE.PointLight(0x8899ad, 0.65, 5.5, 1.8);
+    this.laundryLight.position.set(2.6, 2.65, 30.1);
+    this.scene.add(this.laundryLight);
 
     // Morning sunlight (off initially)
     this.sunLight = new THREE.DirectionalLight(0xffd79a, 0);
@@ -298,27 +323,68 @@ export class ApartmentWorld {
     this._registerInteractable(doorMesh, "door", "interact_door_open");
     this.doorMesh = doorMesh;
 
-    // --- HALLWAY (x: -1.1..1.1, z: 3.45..13.45) ---
-    this._addBox(2.2, 0.1, 10.0, 0, -0.05, 8.45, floorMat);
-    this._addBox(2.2, 0.1, 10.0, 0, 3.05, 8.45, ceilingMat);
-    // Hallway East wall
-    this._addBox(0.15, 3.0, 10.0, 1.15, 1.5, 8.45, wallMat);
-    // Hallway West wall (with kitchen opening z: 9.05..11.25)
-    this._addBox(0.15, 3.0, 5.6, -1.15, 1.5, 6.25, wallMat);
-    this._addBox(0.15, 3.0, 2.2, -1.15, 1.5, 12.35, wallMat);
-    this._addBox(0.15, 0.65, 2.2, -1.15, 2.675, 10.15, wallMat);
-    // Hallway South end (Front Door)
-    this._addBox(2.2, 3.0, 0.15, 0, 1.5, 13.5, wallMat);
-    const frontDoorMat = new THREE.MeshStandardMaterial({ color: 0x242830, metalness: 0.45, roughness: 0.6 });
-    this._addBox(1.25, 2.25, 0.1, 0, 1.125, 13.38, frontDoorMat);
+    // --- 3X LONG HALLWAY (x: -1.1..1.1, z: 3.45..33.45 = 30 meters!) ---
+    this._addBox(2.2, 0.1, 30.0, 0, -0.05, 18.45, floorMat);
+    this._addBox(2.2, 0.1, 30.0, 0, 3.05, 18.45, ceilingMat);
 
-    // --- KITCHEN (x: -4.6..-1.1, z: 8.45..12.25) ---
+    // Hallway East wall (openings: Bathroom 8.5..10.5, Spare Room 20.5..22.5, Laundry 29.0..31.0)
+    this._addBox(0.15, 3.0, 5.05, 1.15, 1.5, 5.975, wallMat);
+    this._addBox(0.15, 0.65, 2.0, 1.15, 2.675, 9.5, wallMat);
+    this._addBox(0.15, 3.0, 10.0, 1.15, 1.5, 15.5, wallMat);
+    this._addBox(0.15, 0.65, 2.0, 1.15, 2.675, 21.5, wallMat);
+    this._addBox(0.15, 3.0, 6.5, 1.15, 1.5, 25.75, wallMat);
+    this._addBox(0.15, 0.65, 2.0, 1.15, 2.675, 30.0, wallMat);
+    this._addBox(0.15, 3.0, 2.45, 1.15, 1.5, 32.225, wallMat);
+
+    // Hallway West wall (openings: Storage 14.0..16.0, Kitchen 25.5..27.7)
+    this._addBox(0.15, 3.0, 10.55, -1.15, 1.5, 8.725, wallMat);
+    this._addBox(0.15, 0.65, 2.0, -1.15, 2.675, 15.0, wallMat);
+    this._addBox(0.15, 3.0, 9.5, -1.15, 1.5, 20.75, wallMat);
+    this._addBox(0.15, 0.65, 2.2, -1.15, 2.675, 26.6, wallMat);
+    this._addBox(0.15, 3.0, 5.75, -1.15, 1.5, 30.575, wallMat);
+
+    // Hallway South end (Front Door at z = 33.45)
+    this._addBox(2.2, 3.0, 0.15, 0, 1.5, 33.5, wallMat);
+    const frontDoorMat = new THREE.MeshStandardMaterial({ color: 0x242830, metalness: 0.45, roughness: 0.6 });
+    this._addBox(1.25, 2.25, 0.1, 0, 1.125, 33.38, frontDoorMat);
+
     const tileMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.7 });
-    this._addBox(3.5, 0.1, 3.8, -2.85, -0.05, 10.35, tileMat);
-    this._addBox(3.5, 0.1, 3.8, -2.85, 3.05, 10.35, ceilingMat);
-    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 8.4, wallMat);
-    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 12.3, wallMat);
-    this._addBox(0.15, 3.0, 3.8, -4.65, 1.5, 10.35, wallMat);
+    const bathTileMat = new THREE.MeshStandardMaterial({ color: 0x34424a, roughness: 0.55 });
+
+    // --- ROOM 1: BATHROOM (East, x: 1.1..4.5, z: 7.5..11.5) ---
+    this._addBox(3.4, 0.1, 4.0, 2.8, -0.05, 9.5, bathTileMat);
+    this._addBox(3.4, 0.1, 4.0, 2.8, 3.05, 9.5, ceilingMat);
+    this._addBox(3.4, 3.0, 0.15, 2.8, 1.5, 7.45, bathTileMat);
+    this._addBox(3.4, 3.0, 0.15, 2.8, 1.5, 11.55, bathTileMat);
+    this._addBox(0.15, 3.0, 4.0, 4.55, 1.5, 9.5, bathTileMat);
+
+    // --- ROOM 2: STORAGE ROOM (West, x: -4.6..-1.1, z: 13.0..17.2) ---
+    this._addBox(3.5, 0.1, 4.2, -2.85, -0.05, 15.1, tileMat);
+    this._addBox(3.5, 0.1, 4.2, -2.85, 3.05, 15.1, ceilingMat);
+    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 12.95, wallMat);
+    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 17.25, wallMat);
+    this._addBox(0.15, 3.0, 4.2, -4.65, 1.5, 15.1, wallMat);
+
+    // --- ROOM 3: SPARE / EMPTY ROOM (East, x: 1.1..5.1, z: 19.5..24.5) ---
+    this._addBox(4.0, 0.1, 5.0, 3.1, -0.05, 22.0, floorMat);
+    this._addBox(4.0, 0.1, 5.0, 3.1, 3.05, 22.0, ceilingMat);
+    this._addBox(4.0, 3.0, 0.15, 3.1, 1.5, 19.45, wallMat);
+    this._addBox(4.0, 3.0, 0.15, 3.1, 1.5, 24.55, wallMat);
+    this._addBox(0.15, 3.0, 5.0, 5.15, 1.5, 22.0, wallMat);
+
+    // --- ROOM 4: KITCHEN (West, x: -4.6..-1.1, z: 24.8..28.8) ---
+    this._addBox(3.5, 0.1, 4.0, -2.85, -0.05, 26.8, tileMat);
+    this._addBox(3.5, 0.1, 4.0, -2.85, 3.05, 26.8, ceilingMat);
+    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 24.75, wallMat);
+    this._addBox(3.5, 3.0, 0.15, -2.85, 1.5, 28.85, wallMat);
+    this._addBox(0.15, 3.0, 4.0, -4.65, 1.5, 26.8, wallMat);
+
+    // --- ROOM 5: LAUNDRY ROOM (East, x: 1.1..4.1, z: 28.2..32.0) ---
+    this._addBox(3.0, 0.1, 3.8, 2.6, -0.05, 30.1, tileMat);
+    this._addBox(3.0, 0.1, 3.8, 2.6, 3.05, 30.1, ceilingMat);
+    this._addBox(3.0, 3.0, 0.15, 2.6, 1.5, 28.15, wallMat);
+    this._addBox(3.0, 3.0, 0.15, 2.6, 1.5, 32.05, wallMat);
+    this._addBox(0.15, 3.0, 3.8, 4.15, 1.5, 30.1, wallMat);
   }
 
   _buildBedroomFurniture() {
@@ -707,49 +773,112 @@ export class ApartmentWorld {
     const woodDark = new THREE.MeshStandardMaterial({ color: 0x291e16, roughness: 0.8 });
     const counterMat = new THREE.MeshStandardMaterial({ color: 0x30333a, roughness: 0.65 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x454a54, metalness: 0.6, roughness: 0.35 });
+    const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xcfd6dc, roughness: 0.35 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x6b5239, roughness: 0.92 });
 
-    // Hallway Framed Painting (East Wall)
-    this._addBox(0.05, 0.95, 0.75, 1.07, 1.65, 6.85, woodDark);
-    const paintingFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.66, 0.86),
-      new THREE.MeshBasicMaterial({ map: this.paintingTex })
+    // Hallway Framed Paintings along the 30m corridor
+    for (const pz of [6.85, 16.8, 25.5]) {
+      this._addBox(0.05, 0.95, 0.75, 1.07, 1.65, pz, woodDark);
+      const paintingFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.66, 0.86),
+        new THREE.MeshBasicMaterial({ map: this.paintingTex })
+      );
+      paintingFace.rotation.y = -Math.PI / 2;
+      paintingFace.position.set(1.04, 1.65, pz);
+      this.scene.add(paintingFace);
+      this._registerInteractable(paintingFace, "painting", "interact_painting");
+    }
+
+    // --- BATHROOM FURNITURE (x: 1.1..4.5, z: 7.5..11.5) ---
+    // Bathtub along East wall
+    this._addBox(0.95, 0.58, 2.0, 3.95, 0.29, 9.5, porcelainMat, true);
+    // Toilet (North-East)
+    this._addBox(0.45, 0.44, 0.58, 2.3, 0.22, 7.95, porcelainMat, true);
+    this._addBox(0.44, 0.45, 0.22, 2.3, 0.62, 7.72, porcelainMat);
+    // Sink + Foggy Bathroom Mirror (South wall of bathroom)
+    this._addBox(0.75, 0.85, 0.52, 2.6, 0.425, 11.15, porcelainMat, true);
+    const bathMirror = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.82),
+      new THREE.MeshBasicMaterial({ map: this.bathMirrorTex })
     );
-    paintingFace.rotation.y = -Math.PI / 2;
-    paintingFace.position.set(1.04, 1.65, 6.85);
-    this.scene.add(paintingFace);
-    this._registerInteractable(paintingFace, "painting", "interact_painting");
+    bathMirror.rotation.y = Math.PI;
+    bathMirror.position.set(2.6, 1.52, 11.42);
+    this.scene.add(bathMirror);
+    this._registerInteractable(bathMirror, "bath_mirror", "interact_bath_mirror");
 
-    // Delivery Bag at Front Entrance (hidden unless delivery event)
-    const bagMat = new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.9 });
-    this.deliveryBag = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.22), bagMat);
-    this.deliveryBag.position.set(0.45, 0.18, 12.75);
-    this.deliveryBag.visible = false;
-    this.scene.add(this.deliveryBag);
-    this._registerInteractable(this.deliveryBag, "delivery", "interact_delivery");
+    // --- STORAGE ROOM FURNITURE (x: -4.6..-1.1, z: 13.0..17.2) ---
+    this._addBox(0.65, 1.9, 2.2, -4.2, 0.95, 15.1, metalMat, true);
+    this.storageBoxesGroup = new THREE.Group();
+    this.storageBoxesGroup.position.set(-2.9, 0.3, 16.2);
+    for (let i = 0; i < 4; i++) {
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.52), boxMat);
+      bx.position.set((i % 2) * 0.58 - 0.28, Math.floor(i / 2) * 0.46, 0);
+      this.storageBoxesGroup.add(bx);
+      this._registerInteractable(bx, "storage", "interact_storage");
+    }
+    this.scene.add(this.storageBoxesGroup);
 
-    // Front Entrance Shoe Rack & Slippers
-    this._addBox(0.32, 0.55, 0.85, -0.92, 0.275, 12.7, woodDark);
-    const slipperMat = new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: 0.9 });
-    this._addBox(0.11, 0.05, 0.24, -0.35, 0.025, 12.85, slipperMat);
-    this._addBox(0.11, 0.05, 0.24, -0.18, 0.025, 12.88, slipperMat);
+    // --- SPARE / EMPTY ROOM FURNITURE (x: 1.1..5.1, z: 19.5..24.5) ---
+    this.spareChair = new THREE.Group();
+    this.spareChair.position.set(3.6, 0, 22.8);
+    const scSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), woodDark);
+    scSeat.position.y = 0.48;
+    const scBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.06), woodDark);
+    scBack.position.set(0, 0.78, -0.22);
+    this.spareChair.add(scSeat, scBack);
+    for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.05), woodDark);
+      leg.position.set(lx, 0.24, lz);
+      this.spareChair.add(leg);
+    }
+    this.scene.add(this.spareChair);
+    this._registerInteractable(scSeat, "spare_room", "interact_spare_room");
+    this._registerInteractable(scBack, "spare_room", "interact_spare_room");
 
-    // Kitchen Counter, Sink Basin & Faucet, Stove
-    this._addBox(0.85, 0.9, 2.4, -4.15, 0.45, 10.75, counterMat, true);
-    this._addBox(0.46, 0.03, 0.56, -4.1, 0.91, 11.4, metalMat);
-    this._addBox(0.04, 0.22, 0.04, -4.38, 1.02, 11.4, metalMat);
-    this._addBox(0.16, 0.03, 0.03, -4.3, 1.12, 11.4, metalMat);
+    // --- KITCHEN FURNITURE (x: -4.6..-1.1, z: 24.8..28.8) ---
+    this._addBox(0.85, 0.9, 2.4, -4.15, 0.45, 27.1, counterMat, true);
+    this._addBox(0.46, 0.03, 0.56, -4.1, 0.91, 27.75, metalMat);
+    this._addBox(0.04, 0.22, 0.04, -4.38, 1.02, 27.75, metalMat);
+    this._addBox(0.16, 0.03, 0.03, -4.3, 1.12, 27.75, metalMat);
     // Fridge
-    this._addBox(0.85, 2.0, 0.85, -4.15, 1.0, 8.95, new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.4 }), true);
+    this._addBox(0.85, 2.0, 0.85, -4.15, 1.0, 25.35, new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.4 }), true);
 
     // Ramen Pot on Stove
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.14, 16), metalMat);
-    pot.position.set(-4.08, 0.98, 10.4);
+    pot.position.set(-4.08, 0.98, 26.75);
     this.scene.add(pot);
     this._registerInteractable(pot, "ramen", "interact_ramen");
 
     this.stoveGlow = new THREE.PointLight(0xff5e1a, 0, 3.2);
-    this.stoveGlow.position.set(-4.08, 1.15, 10.4);
+    this.stoveGlow.position.set(-4.08, 1.15, 26.75);
     this.scene.add(this.stoveGlow);
+
+    // --- LAUNDRY ROOM FURNITURE (x: 1.1..4.1, z: 28.2..32.0) ---
+    this.washerGroup = new THREE.Group();
+    this.washerGroup.position.set(3.5, 0.46, 30.1);
+    const washerBody = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.76), porcelainMat);
+    this.washerWindowMat = new THREE.MeshBasicMaterial({ color: 0x181c22 });
+    const washerDoor = new THREE.Mesh(new THREE.CircleGeometry(0.24, 18), this.washerWindowMat);
+    washerDoor.rotation.y = -Math.PI / 2;
+    washerDoor.position.set(-0.39, 0.02, 0);
+    this.washerGroup.add(washerBody, washerDoor);
+    this.scene.add(this.washerGroup);
+    this.colliders.push({ minX: 3.08, maxX: 3.92, minZ: 29.68, maxZ: 30.52 });
+    this._registerInteractable(washerBody, "washer", "interact_washer");
+    this._registerInteractable(washerDoor, "washer", "interact_washer");
+
+    // --- FRONT ENTRANCE (z = 33.45) ---
+    const bagMat = new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.9 });
+    this.deliveryBag = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.22), bagMat);
+    this.deliveryBag.position.set(0.45, 0.18, 32.75);
+    this.deliveryBag.visible = false;
+    this.scene.add(this.deliveryBag);
+    this._registerInteractable(this.deliveryBag, "delivery", "interact_delivery");
+
+    this._addBox(0.32, 0.55, 0.85, -0.92, 0.275, 32.7, woodDark);
+    const slipperMat = new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: 0.9 });
+    this._addBox(0.11, 0.05, 0.24, -0.35, 0.025, 32.85, slipperMat);
+    this._addBox(0.11, 0.05, 0.24, -0.18, 0.025, 32.88, slipperMat);
   }
 
   applyLoopState(isDream, day, anomalies, babyMode = false) {
@@ -768,27 +897,34 @@ export class ApartmentWorld {
       this.ambientLight.intensity = 1.55;
       this.bedroomLight.color.setHex(0xfff5e4);
       this.bedroomLight.intensity = 1.35;
-      this.hallwayLight.color.setHex(0xfff6e8);
-      this.hallwayLight.intensity = 1.35;
-      this.hallwayLight2.color.setHex(0xfff6e8);
-      this.hallwayLight2.intensity = 1.35;
+      this.hallwayLights.forEach((pl, i) => {
+        pl.color.setHex(0xfff6e8);
+        pl.intensity = 1.35;
+        this.tubeMats[i].color.setHex(0xfffdf5);
+      });
       this.entranceLight.intensity = 1.1;
       this.kitchenLight.intensity = 1.25;
-      this.tubeMat1.color.setHex(0xfffdf5);
-      this.tubeMat2.color.setHex(0xfffdf5);
+      if (this.bathLight) this.bathLight.intensity = 1.25;
+      if (this.storageLight) this.storageLight.intensity = 1.15;
+      if (this.spareLight) this.spareLight.intensity = 1.15;
+      if (this.laundryLight) this.laundryLight.intensity = 1.2;
       this.sunLight.intensity = 0.6;
     } else {
       // Eerie dark night lighting
       this.ambientLight.color.setHex(0x202536);
       this.ambientLight.intensity = 0.72;
       this.bedroomLight.color.setHex(0x6e6a78);
-      this.bedroomLight.intensity = 0.55;
-      this.hallwayLight.color.setHex(0xb8c8d8);
-      this.hallwayLight.intensity = 0.9;
-      this.hallwayLight2.color.setHex(0xb8c8d8);
-      this.hallwayLight2.intensity = 0.85;
-      this.entranceLight.intensity = 0.35;
-      this.kitchenLight.intensity = 0.65;
+      this.bedroomLight.intensity = 0.65;
+      this.hallwayLights.forEach((pl) => {
+        pl.color.setHex(0xb8c8d8);
+        pl.intensity = 0.9;
+      });
+      this.entranceLight.intensity = 0.45;
+      this.kitchenLight.intensity = 0.75;
+      if (this.bathLight) this.bathLight.intensity = 0.72;
+      if (this.storageLight) this.storageLight.intensity = 0.55;
+      if (this.spareLight) this.spareLight.intensity = 0.52;
+      if (this.laundryLight) this.laundryLight.intensity = 0.65;
       this.sunLight.intensity = 0;
     }
 
@@ -818,8 +954,20 @@ export class ApartmentWorld {
       this.dollHead.rotation.set(0, 0, 0);
     }
 
+    // New room anomalies (Bathroom mirror, Storage floating boxes, Spare room chair, Washer)
+    if (this.spareChair) {
+      this.spareChair.rotation.y = anomalies.spare_room === "chair_watcher" ? Math.PI * 0.85 : 0;
+    }
+    if (this.washerWindowMat) {
+      this.washerWindowMat.color.setHex(anomalies.washer === "blood_spin" ? 0x9e0b16 : 0x181c22);
+    }
+    if (this.storageBoxesGroup && anomalies.storage !== "floating_boxes") {
+      this.storageBoxesGroup.position.y = 0.3;
+    }
+
     this._renderWindow();
     this._renderMirror();
+    this._renderBathMirror();
     this._renderPainting();
     this._renderPoster();
     this._renderTV();
@@ -1340,16 +1488,71 @@ export class ApartmentWorld {
     this.tvTex.needsUpdate = true;
   }
 
+  _renderBathMirror() {
+    const ctx = this.bathMirrorCanvas.getContext("2d");
+    const w = 256;
+    const h = 256;
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, "#4e5d66");
+    grad.addColorStop(1, "#2a353b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (this.anomalies.bath_mirror === "blood_writing") {
+      ctx.fillStyle = "#8a0712";
+      ctx.font = "bold 28px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("DON'T", w / 2, 95);
+      ctx.fillText("LOOK BACK", w / 2, 138);
+      // Dripping streaks
+      for (let i = 0; i < 10; i++) {
+        ctx.fillRect(45 + i * 18, 145, 3, 25 + (i % 3) * 18);
+      }
+    }
+    this.bathMirrorTex.needsUpdate = true;
+  }
+
   isWalkable(x, z, radius = 0.34) {
-    // Check if point lies inside union of valid rooms (expanded bedroom + shifted hallway/kitchen)
+    // Union of Bedroom + 30m Hallway + 5 Connected Rooms!
     const inBedroom = x > -4.3 + radius && x < 4.3 - radius && z > -3.3 + radius && z < 3.35 - radius;
     const inDoorway =
       this.doorOpen && x > -0.52 + radius * 0.5 && x < 0.52 - radius * 0.5 && z >= 3.0 && z <= 3.85;
-    const inHallway = x > -1.02 + radius && x < 1.02 - radius && z > 3.6 && z < 13.2 - radius;
-    const inKitchenArch = x >= -1.4 && x <= -0.7 && z > 9.15 + radius * 0.5 && z < 11.15 - radius * 0.5;
-    const inKitchen = x > -4.5 + radius && x < -1.15 && z > 8.55 + radius && z < 12.15 - radius;
+    const inHallway = x > -1.02 + radius && x < 1.02 - radius && z > 3.6 && z < 33.2 - radius;
 
-    if (!(inBedroom || inDoorway || inHallway || inKitchenArch || inKitchen)) {
+    // East rooms
+    const inBathArch = x >= 0.7 && x <= 1.4 && z > 8.6 + radius * 0.5 && z < 10.4 - radius * 0.5;
+    const inBathroom = x > 1.15 && x < 4.4 - radius && z > 7.6 + radius && z < 11.4 - radius;
+
+    const inSpareArch = x >= 0.7 && x <= 1.4 && z > 20.6 + radius * 0.5 && z < 22.4 - radius * 0.5;
+    const inSpare = x > 1.15 && x < 5.0 - radius && z > 19.6 + radius && z < 24.4 - radius;
+
+    const inLaundryArch = x >= 0.7 && x <= 1.4 && z > 29.1 + radius * 0.5 && z < 30.9 - radius * 0.5;
+    const inLaundry = x > 1.15 && x < 4.0 - radius && z > 28.3 + radius && z < 31.9 - radius;
+
+    // West rooms
+    const inStorageArch = x >= -1.4 && x <= -0.7 && z > 14.1 + radius * 0.5 && z < 15.9 - radius * 0.5;
+    const inStorage = x > -4.5 + radius && x < -1.15 && z > 13.1 + radius && z < 17.1 - radius;
+
+    const inKitchenArch = x >= -1.4 && x <= -0.7 && z > 25.6 + radius * 0.5 && z < 27.6 - radius * 0.5;
+    const inKitchen = x > -4.5 + radius && x < -1.15 && z > 24.9 + radius && z < 28.7 - radius;
+
+    if (
+      !(
+        inBedroom ||
+        inDoorway ||
+        inHallway ||
+        inBathArch ||
+        inBathroom ||
+        inSpareArch ||
+        inSpare ||
+        inLaundryArch ||
+        inLaundry ||
+        inStorageArch ||
+        inStorage ||
+        inKitchenArch ||
+        inKitchen
+      )
+    ) {
       return false;
     }
 
@@ -1559,81 +1762,58 @@ export class ApartmentWorld {
       this.booksGroup.position.x = -3.88 + Math.sin(performance.now() * 0.03) * 0.015;
     }
 
-    // Dramatic hallway fluorescent flickering (disabled in Baby Mode so all lights stay steady & bright!)
+    // Floating storage boxes & shaking washing machine animations
+    if (this.storageBoxesGroup && this.anomalies.storage === "floating_boxes") {
+      this.storageBoxesGroup.position.y = 0.95 + Math.sin(performance.now() * 0.004) * 0.22;
+    }
+    if (this.washerGroup && this.anomalies.washer === "blood_spin") {
+      this.washerGroup.position.x = 3.5 + (Math.random() - 0.5) * 0.04;
+    }
+
+    // Dramatic hallway fluorescent flickering across all 5 ceiling fixtures (disabled in Baby Mode!)
     if (this.babyMode) {
-      this.hallwayLight.color.setHex(0xfff6e8);
-      this.hallwayLight.intensity = 1.35;
-      this.hallwayLight2.color.setHex(0xfff6e8);
-      this.hallwayLight2.intensity = 1.35;
-      this.tubeMat1.color.setHex(0xfffdf5);
-      this.tubeMat2.color.setHex(0xfffdf5);
+      this.hallwayLights.forEach((pl, i) => {
+        pl.color.setHex(0xfff6e8);
+        pl.intensity = 1.35;
+        this.tubeMats[i].color.setHex(0xfffdf5);
+      });
       return;
     }
 
-    this.flickerTimer -= dt;
-    if (this.flickerTimer <= 0) {
+    this.hallwayLights.forEach((pl, i) => {
+      this.flickerTimers[i] -= dt;
+      if (this.flickerTimers[i] > 0) return;
+
       if (inChase) {
-        this.flickerTimer = 0.045 + Math.random() * 0.11;
+        this.flickerTimers[i] = 0.045 + Math.random() * 0.11;
         const on = Math.random() < 0.45;
         const crimson = Math.random() < 0.65;
-        this.hallwayLight.color.setHex(crimson ? 0xd91424 : 0xdceeff);
-        this.hallwayLight.intensity = on ? 1.35 : 0.03;
-        this.tubeMat1.color.setHex(on ? (crimson ? 0xff2b3c : 0xeef6ff) : 0x15171c);
+        pl.color.setHex(crimson ? 0xd91424 : 0xdceeff);
+        pl.intensity = on ? 1.35 : 0.03;
+        this.tubeMats[i].color.setHex(on ? (crimson ? 0xff2b3c : 0xeef6ff) : 0x15171c);
       } else {
-        // Dying fluorescent bulb stutter -> blackout -> snap back on
         const roll = Math.random();
         if (roll < 0.35) {
-          // Rapid dead-bulb blackout
-          this.flickerTimer = 0.06 + Math.random() * 0.14;
-          this.hallwayLight.intensity = 0.04;
-          this.tubeMat1.color.setHex(0x181a20);
-          if (onFlickerBuzz) onFlickerBuzz(0.45);
+          this.flickerTimers[i] = 0.06 + Math.random() * 0.14;
+          pl.intensity = 0.04;
+          this.tubeMats[i].color.setHex(0x181a20);
+          if (i === 0 && onFlickerBuzz) onFlickerBuzz(0.4);
         } else if (roll < 0.62) {
-          // Dim sputter
-          this.flickerTimer = 0.05 + Math.random() * 0.1;
-          this.hallwayLight.intensity = 0.38;
-          this.tubeMat1.color.setHex(0x6d7d8f);
+          this.flickerTimers[i] = 0.05 + Math.random() * 0.1;
+          pl.intensity = 0.38;
+          this.tubeMats[i].color.setHex(0x6d7d8f);
         } else if (roll < 0.78) {
-          // Longer pitch-dark pause
-          this.flickerTimer = 0.35 + Math.random() * 0.55;
-          this.hallwayLight.intensity = 0.02;
-          this.tubeMat1.color.setHex(0x111318);
+          this.flickerTimers[i] = 0.35 + Math.random() * 0.55;
+          pl.intensity = 0.02;
+          this.tubeMats[i].color.setHex(0x111318);
         } else {
-          // Bright flicker on
-          this.flickerTimer = 0.18 + Math.random() * 0.65;
-          this.hallwayLight.color.setHex(0xb8c8d8);
-          this.hallwayLight.intensity = 0.98;
-          this.tubeMat1.color.setHex(0xdceeff);
+          this.flickerTimers[i] = 0.18 + Math.random() * 0.65;
+          pl.color.setHex(0xb8c8d8);
+          pl.intensity = 0.98;
+          this.tubeMats[i].color.setHex(0xdceeff);
         }
       }
-    }
-
-    this.flickerTimer2 -= dt;
-    if (this.flickerTimer2 <= 0) {
-      if (inChase) {
-        this.flickerTimer2 = 0.05 + Math.random() * 0.12;
-        const on = Math.random() < 0.4;
-        this.hallwayLight2.color.setHex(0xd91424);
-        this.hallwayLight2.intensity = on ? 1.25 : 0.02;
-        this.tubeMat2.color.setHex(on ? 0xff2b3c : 0x15171c);
-      } else {
-        const roll = Math.random();
-        if (roll < 0.42) {
-          this.flickerTimer2 = 0.07 + Math.random() * 0.18;
-          this.hallwayLight2.intensity = 0.03;
-          this.tubeMat2.color.setHex(0x16181e);
-        } else if (roll < 0.72) {
-          this.flickerTimer2 = 0.12 + Math.random() * 0.35;
-          this.hallwayLight2.intensity = 0.45;
-          this.tubeMat2.color.setHex(0x7a8a9c);
-        } else {
-          this.flickerTimer2 = 0.25 + Math.random() * 0.7;
-          this.hallwayLight2.color.setHex(0xb8c8d8);
-          this.hallwayLight2.intensity = 0.92;
-          this.tubeMat2.color.setHex(0xdceeff);
-        }
-      }
-    }
+    });
   }
 }
 
