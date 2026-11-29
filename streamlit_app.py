@@ -33,16 +33,16 @@ st.markdown(
 )
 
 
-@st.cache_data
 def build_bundled_game_html() -> str:
     root = pathlib.Path(__file__).resolve().parent
     html = (root / "index.html").read_text(encoding="utf-8")
     css = (root / "styles.css").read_text(encoding="utf-8")
 
-    # Inline stylesheet
-    html = html.replace(
-        '<link rel="stylesheet" href="./styles.css" />',
+    # Inline stylesheet (supports optional ?v=... cache-busting query string)
+    html = re.sub(
+        r'<link\s+rel="stylesheet"\s+href="\./styles\.css(?:\?[^"]*)?"\s*/?>',
         f"<style>\n{css}\n</style>",
+        html,
     )
 
     # Concatenate local ES modules in dependency order
@@ -86,10 +86,11 @@ def build_bundled_game_html() -> str:
             data_uri = f"data:image/jpeg;base64,{b64}"
             bundled_js = bundled_js.replace(f"./assets/{asset_name}", data_uri)
 
-    # Replace external module script tag with inlined module script
-    html = html.replace(
-        '<script type="module" src="./src/main.js"></script>',
-        f'<script type="module">\n{bundled_js}\n</script>',
+    # Replace external module script tag (supports optional ?v=... query string)
+    html = re.sub(
+        r'<script\s+type="module"\s+src="\./src/main\.js(?:\?[^"]*)?"></script>',
+        lambda _: f'<script type="module">\n{bundled_js}\n</script>',
+        html,
     )
     return html
 
